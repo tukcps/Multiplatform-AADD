@@ -41,5 +41,9 @@ class IDDMathTests {
 
         val z = log2(y)
         assertEquals(1L .. 2L, z)
+
+        val nr = integer(-4L .. 4L)
+        val nrLog2 = log2(nr)
+        assertEquals(0L .. 2L, nrLog2)
     }
 }

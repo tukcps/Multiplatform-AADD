@@ -2,6 +2,8 @@ package io.github.tukcps.aadd.values.integer
 
 import io.github.tukcps.aadd.DDBuilder
 import io.github.tukcps.aadd.dd.IDD
+import io.github.tukcps.aadd.values.integer.LongMath.max
+import io.github.tukcps.aadd.values.integer.LongMath.min
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.pow
@@ -124,8 +126,8 @@ fun multiply(a: IntegerRange, b: IntegerRange): IntegerRange {
         IntegerRange.All
     } else {
         IntegerRange(
-            LongMath.min(*defined.toTypedArray()),
-            LongMath.max(*defined.toTypedArray())
+            min(*defined.toTypedArray()),
+            max(*defined.toTypedArray())
         )
     }
 }
@@ -203,8 +205,8 @@ fun divide(a: IntegerRange, b: IntegerRange): IntegerRange {
 
         if (defined.isNotEmpty()) {
             val part = IntegerRange(
-                LongMath.min(*defined.toTypedArray()),
-                LongMath.max(*defined.toTypedArray())
+                min(*defined.toTypedArray()),
+                max(*defined.toTypedArray())
             )
 
             result =
@@ -270,11 +272,11 @@ fun sqr(x: IntegerRange): IntegerRange =
         x.max <= LongBound.Finite(0) -> x * x
         else -> IntegerRange(
                     LongBound.Finite(0),
-                    LongMath.max(LongMath.multiply(x.min, x.min)
-                            ?: LongBound.PositiveInfinity,
-                        LongMath.multiply(x.max, x.max)
-                            ?: LongBound.PositiveInfinity
-                    )
+            max(LongMath.multiply(x.min, x.min)
+                    ?: LongBound.PositiveInfinity,
+                LongMath.multiply(x.max, x.max)
+                    ?: LongBound.PositiveInfinity
+            )
                 )
     }
 
@@ -535,18 +537,44 @@ fun log(x: Long, base: Long): Long {
 fun log(x: IntegerRange, base: Long): IntegerRange {
     require(base > 1)
     if (x.isEmpty()) return IntegerRange.Empty
-    require(x.min.finiteValue > 0)
+    if (x.isOne()) return IntegerRange.Zero
+    val min = max(x.min, LongBound.Finite(1) )
+    if (min.isInfinite) return IntegerRange(LongBound.PositiveInfinity, LongBound.PositiveInfinity)
+    return IntegerRange(log(min.finiteValue, base), log(x.max.finiteValue, base))
+}
+
+fun log2(x: IntegerRange): IntegerRange {
+    if (x.isEmpty()) return IntegerRange.Empty
+    if (x.isOne()) return IntegerRange.Zero
+    val min = max(x.min, LongBound.Finite(1))
+    if (min.isInfinite) return IntegerRange(LongBound.PositiveInfinity, LongBound.PositiveInfinity)
     return IntegerRange(
-        log(x.min.finiteValue, base),
-        log(x.max.finiteValue, base)
+        log2(min.finiteValue),
+        log2(x.max.finiteValue)
     )
 }
 
-fun log2(x: IntegerRange): IntegerRange =
-    ln(x) / ln(IntegerRange(2L))
+private fun log2(x: Long): Long {
+    require(x > 0)
+    return 63L - x.countLeadingZeroBits()
+}
 
 fun log10(x: IntegerRange): IntegerRange =
-    ln(x) / ln(IntegerRange(10L))
+    IntegerRange(
+        log10(x.min.finiteValue),
+        log10(x.max.finiteValue)
+    )
+
+private fun log10(x: Long): Long {
+    require(x > 0)
+    var n = x
+    var result = 0L
+    while (n >= 10) {
+        n /= 10
+        result++
+    }
+    return result
+}
 
 
 /** Returns the additive inverse. */
@@ -577,7 +605,7 @@ fun pow(base: IntegerRange, exp: Long): IntegerRange {
         exp % 2L != 0L -> IntegerRange(p(base.min), p(base.max))
         base.max <= 0L -> IntegerRange(p(base.max), p(base.min))
         base.min >= 0L -> IntegerRange(p(base.min), p(base.max))
-        else -> IntegerRange(LongBound.Finite(0L), LongMath.max(p(base.min), p(base.max)))
+        else -> IntegerRange(LongBound.Finite(0L), max(p(base.min), p(base.max)))
     }
 }
 
@@ -606,7 +634,9 @@ fun pow(base: IntegerRange, exp: IntegerRange): IntegerRange {
  */
 fun pow2(x: IntegerRange): IntegerRange = when {
     x.isEmpty() -> IntegerRange.Empty
-    x.min < 0L -> throw IllegalArgumentException("pow2 requires x >= 0")
     x.max > 62L -> IntegerRange.All
-    else -> IntegerRange(1L shl x.min.finiteValue.toInt(), 1L shl x.max.finiteValue.toInt())
+    else -> IntegerRange(
+        1L shl kotlin.math.max(x.min.finiteValue.toInt(), 0),
+        1L shl x.max.finiteValue.toInt()
+    )
 }

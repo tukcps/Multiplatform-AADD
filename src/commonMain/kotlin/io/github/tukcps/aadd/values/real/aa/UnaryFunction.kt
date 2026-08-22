@@ -30,9 +30,7 @@ interface UnaryFunction {
     /**
      * Returns x such that f'(x)=slope.
      */
-    fun inverseDerivative(slope: Double, interval: RealRange, rounding: Rounding = Rounding.NEAREST): Double =
-        throw UnsupportedOperationException()
-
+    fun inverseDerivative(slope: Double, interval: RealRange, rounding: Rounding = Rounding.NEAREST): Double? = null
     /**
      * Computes the function value.
      * @param x argument

@@ -50,8 +50,8 @@ interface IDDMath: NumericApi<Integer, IntegerRange, Long> {
     override fun ln(value: IDD): IDD = value.apply(::ln)
     override fun log(value: Integer, base: Integer): Integer = value.apply(base, ::log)
     override fun log(value: Integer, base: Long): Integer = value.applyOther(base, ::log)
-    fun log2(value: Integer) = log(value, 2L)
-    fun log10(value: Integer) = log(value, 10L)
+    fun log2(value: Integer) = value.apply(::log2)
+    fun log10(value: Integer) = value.apply(::log10)
     override fun pow(value: Integer, exponent: Integer): Integer = value.apply(exponent, ::pow)
     override fun pow(value: Integer, exponent: Long): Integer = value.applyOther(exponent, ::pow)
     fun pow2(value: IDD): IDD = value.apply(::pow2)
@@ -67,44 +67,4 @@ interface IDDMath: NumericApi<Integer, IntegerRange, Long> {
     override fun acos(value: Integer): Integer { TODO("Not implemented") }
     override fun tan(value: Integer): Integer { TODO("Not implemented") }
     override fun atan(value: Integer): Integer { TODO("Not implemented") }
-    // fun log(value: IDD, other: NumberRange<LongBound>): IDD = value.apply(value.builder.integer(other), ::log)
-
-    /*
-    /** Computes x^y */
-    fun pow(other: Long): IDD = this.apply { x: Leaf -> builder.leaf(x.value.pow(other)) }
-
-    /** Computes x^y */
-    fun pow(other: NumberRange<Long>): IDD = this.apply { x: Leaf -> builder.leaf(x.value.pow(other)) }
-
-    /** Computes x^y */
-    fun pow(exp: IDD): IDD = this.apply(exp) { a: Leaf, b: Leaf -> builder.leaf(a.value.pow(b.value)) }
-
-
-
-    fun IDD.root(other: NumberRange<LongBound>): IDD =
-        this.apply { x: IDD.Leaf -> builder.leaf(x.value.root(other)) }
-
-
-    /** Intersection of a leaf and an Interval returns a leaf */
-    fun constrainTo(idd: IDD.Leaf, range: ClosedRange<Long>) =
-        idd.builder.leaf(idd.value intersect IntegerRange(range.start, range.endInclusive))
-
-    /**
-     * Calculates pow for IDD
-     * That is, it is used for the following function: f(x,y) = x^y
-     * @param base the base, or number, which is being raised to an exponent,
-     * i.e., multiplied by itself that number of times
-     * @param exponent = the exponential power that the base is being raised to.
-     */
-    fun pow(base : IDD, exp : Long) : IDD = base.pow(exp)
-
-    /**
-     * Calculates pow for IDD
-     * That is, it is used for the following function: f(x,y) = x^y
-     * @param base the base, or number, which is being raised to an exponent,
-     * i.e., multiplied by itself that number of times
-     * @param exponent = the exponential power that the base is being raised to.
-     */
-    fun pow(base : IDD, exp : IDD) : IDD = base.pow(exp)
-    */
 }

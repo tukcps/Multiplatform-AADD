@@ -8,11 +8,19 @@ import io.github.tukcps.aadd.DDBuilder.IntMath.minus
 import io.github.tukcps.aadd.DDBuilder.IntMath.negate
 import io.github.tukcps.aadd.DDBuilder.IntMath.plus
 import io.github.tukcps.aadd.DDBuilder.IntMath.times
+import io.github.tukcps.aadd.DDBuilder.IntMath.log
+import io.github.tukcps.aadd.DDBuilder.IntMath.log2
+import io.github.tukcps.aadd.DDBuilder.IntMath.pow2
+import io.github.tukcps.aadd.DDBuilder.IntMath.exp
 import io.github.tukcps.aadd.DDBuilder.RealMath.div
 import io.github.tukcps.aadd.DDBuilder.RealMath.minus
 import io.github.tukcps.aadd.DDBuilder.RealMath.negate
 import io.github.tukcps.aadd.DDBuilder.RealMath.plus
 import io.github.tukcps.aadd.DDBuilder.RealMath.times
+import io.github.tukcps.aadd.DDBuilder.RealMath.log
+import io.github.tukcps.aadd.DDBuilder.RealMath.log2
+import io.github.tukcps.aadd.DDBuilder.RealMath.pow2
+import io.github.tukcps.aadd.DDBuilder.RealMath.exp
 import io.github.tukcps.aadd.DDException
 import io.github.tukcps.aadd.values.real.DoubleBound
 import kotlin.math.max
@@ -44,9 +52,9 @@ operator fun DD<*>.times(other: DD<*>): DD<*> = when (this) {
 }
 
 operator fun DD<*>.times(other: Double): DD<*>  = when(this) {
-    is AADD  -> (this + other)
-    is IDD   -> (this + other)
-    is StrDD -> (this + other)
+    is AADD  -> (this * other)
+    is IDD   -> (this * other)
+    is StrDD -> (this * other)
     is BDD   -> throw DDException("Comparison of incompatible types.")
 }
 
@@ -145,6 +153,30 @@ fun DD<*>.numInternalNodes(node: DD<*> = this): Int = when(node) {
 fun DD<*>.numUnknownVars(node: DD<*> = this): Int = when(node) {
     is DD.Leaf<*> ->  0
     is DD.Internal<*> -> max(node.index, max(numUnknownVars(node.T), numUnknownVars(node.F)))
+}
+
+fun log2(value: DD<*>): DD<*> = when (value) {
+    is AADD -> log2(value)
+    is IDD -> log2(value)
+    else ->  throw DDException("log2 of incompatible types.")
+}
+
+fun pow2(value: DD<*>): DD<*> = when(value) {
+    is AADD -> pow2(value)
+    is IDD -> pow2(value)
+    else ->  throw DDException("pow2 of incompatible types.")
+}
+
+fun log(value: DD<*>, base: DD<*>): DD<*> = when (value) {
+    is AADD if base is AADD -> log(value, base)
+    is IDD if base is IDD -> log(value, base)
+    else ->  throw DDException("log2 of incompatible types.")
+}
+
+fun exp(value: DD<*>): DD<*> = when (value) {
+    is AADD -> exp(value)
+    is IDD -> exp(value)
+    else ->  throw DDException("log2 of incompatible types.")
 }
 
 

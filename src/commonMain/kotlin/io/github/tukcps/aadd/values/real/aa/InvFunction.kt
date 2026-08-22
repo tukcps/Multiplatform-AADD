@@ -75,8 +75,8 @@ internal object InvFunction : UnaryFunction {
         slope: Double,
         interval: RealRange,
         rounding: Rounding
-    ): Double {
-        require(slope < 0.0)
+    ): Double? {
+        if (slope < 0.0) return null
 
         val root = math.div(
             1.0,
@@ -87,9 +87,7 @@ internal object InvFunction : UnaryFunction {
         return when {
             root in interval -> root
             -root in interval -> -root
-            else -> throw IllegalArgumentException(
-                "No solution for slope $slope in $interval"
-            )
+            else -> null
         }
     }
 

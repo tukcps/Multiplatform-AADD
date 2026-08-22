@@ -37,7 +37,7 @@ internal object MinimaxApproximation : ApproximationScheme {
         )
 
         val c = function.inverseDerivative(alpha, argument) // .coerceIn(a, b)
-        if (!c.isFinite()) return null
+        if (c == null || !c.isFinite()) return null
         require(c in a..b)
 
         val fc = function.value(c, Rounding.NEAREST)

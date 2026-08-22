@@ -74,7 +74,7 @@ open class RealRange(
         !isEmpty() && value >= min && value <= max
 
     operator fun contains(value: Double): Boolean =
-        contains(Finite(value))
+        value.toDoubleBound() == null || contains(value.toDoubleBound()!!)
 
     override fun contains(other: NumberRange<DoubleBound>): Boolean =
         !other.isEmpty() && other.min >= min && other.max <= max
