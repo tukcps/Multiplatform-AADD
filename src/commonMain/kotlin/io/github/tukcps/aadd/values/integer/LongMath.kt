@@ -57,17 +57,6 @@ object LongMath {
         }
 
     /**
-     * Returns the finite value of a bound.
-     *
-     * The caller must ensure that the bound is finite.
-     *
-     * @receiver the finite bound
-     * @return the stored integer value
-     */
-    private fun LongBound.value(): Long =
-        (this as Finite).value
-
-    /**
      * Returns whether two bounds have the same sign.
      *
      * @param a the first bound
@@ -99,11 +88,9 @@ object LongMath {
         when (value) {
             PositiveInfinity -> NegativeInfinity
             NegativeInfinity -> PositiveInfinity
-            is Finite ->        {
-                if (value.value == Long.MIN_VALUE) return PositiveInfinity
-                else {
-                    Finite(-value.value)
-                }
+            is Finite        -> when(value.value) {
+                Long.MIN_VALUE -> PositiveInfinity
+                else           -> Finite(-value.value)
             }
         }
 
@@ -113,39 +100,75 @@ object LongMath {
      * @param value the operand
      * @return the absolute value
      */
-    @Suppress("UNCHECKED_CAST")
-    fun <T: LongBound?> abs(value: T): T = when (value) {
-        null -> null
+    fun abs(value: LongBound): LongBound = when (value) {
         PositiveInfinity, NegativeInfinity -> PositiveInfinity
-        is Finite ->
-            if (value.value == Long.MIN_VALUE) PositiveInfinity
-            else Finite(value.value.absoluteValue)
-        } as T
+        is Finite -> when(value.value) {
+            Long.MIN_VALUE -> PositiveInfinity
+            else -> Finite(value.value.absoluteValue)
+        }
+    }
+
+    fun addFinite(a : Finite, b : Finite) : LongBound
+    {
+        val x = a.value
+        val y = b.value
+        val r = x + y
+
+        return when {
+            ((x xor r) and (y xor r)) < 0 -> if(x >= 0) PositiveInfinity else NegativeInfinity
+            else -> Finite(r)
+        }
+    }
+
+    /**
+     * Total case of [add], where one bound is known to be finite.
+     * The result may be infinite even if both arguments are finite due to arithmetic overflow.
+     */
+    fun addFinite(a : LongBound, b : Finite) : LongBound = when {
+        a is Finite -> addFinite(a, b)
+        else -> a // infinity saturates
+    }
+
+    fun addFinite(a : Finite, b : LongBound) = when {
+        b is Finite -> addFinite(a, b)
+        else -> b // infinity saturates
+    }
 
     /**
      * Adds two integer bounds.
-     * If the result cannot be represented by a single bound.
-     * For `+∞ + -∞`, `null` is returned.
+     * If the result cannot be represented by a single bound, i.e. `+∞ + -∞`, `null` is returned.
      * @param a left operand
      * @param b right operand
      * @return sum or `null` if no unique bound exists
      */
     fun add(a: LongBound, b: LongBound): LongBound? =
         when {
-            a === PositiveInfinity && b === NegativeInfinity -> null
-            a === NegativeInfinity && b === PositiveInfinity -> null
-            a === PositiveInfinity || b === PositiveInfinity -> PositiveInfinity
-            a === NegativeInfinity || b === NegativeInfinity -> NegativeInfinity
-            else -> {
-                val x = a.finiteValue
-                val y = b.finiteValue
-                val r = x + y
-                if (((x xor r) and (y xor r)) < 0) {
-                    return if (x >= 0) PositiveInfinity else NegativeInfinity
-                }
-                return Finite(r)
-            }
+            b is Finite -> addFinite(a, b) // check for finite argument
+            a is Finite -> addFinite(a, b)
+            a === b -> a // equal infinities
+            else -> null // unequal infinities
         }
+
+    /** total case of [subtract] */
+    fun subtractFinite(a : Finite, b : Finite) : LongBound = when(b.value) {
+        Long.MIN_VALUE -> {
+            val inRange = Finite(-(b.value + 1L)) // no overflow possible
+            addFinite(addFinite(a, inRange), Finite(1))
+        }
+        else -> addFinite(a, negate(b))
+    }
+
+    /** total case of [subtract] */
+    fun subtractFinite(a : Finite, b : LongBound) : LongBound = when(b) {
+        is Finite -> subtractFinite(a,b)
+        else -> negate(b) // infinity saturates
+    }
+
+    /** total case of [subtract] */
+    fun subtractFinite(a : LongBound, b : Finite) : LongBound = when(a) {
+        is Finite -> subtractFinite(a, b)
+        else -> a // infinity saturates
+    }
 
     /**
      * Subtracts one bound from another.
@@ -153,12 +176,32 @@ object LongMath {
      * @param b subtrahend
      * @return difference or `null` if no unique bound exists
      */
-    fun subtract(a: LongBound, b: LongBound): LongBound? {
-        if (b.isFinite && b.value() == Long.MIN_VALUE) {
-            val inRange = add(b, Finite(1))!!
-            return add(add(a, negate(inRange))!!, Finite(1))!!
-        } else
-            return add(a, negate(b))
+    fun subtract(a: LongBound, b: LongBound): LongBound?
+        = when {
+            a is Finite -> subtractFinite(a, b)
+            b is Finite -> subtractFinite(a, b)
+            a === b -> null // subtracting equal infinities = adding inequal infinities
+            else -> a // `∞ - -∞` or `-∞ - ∞`
+        }
+
+    fun multiplyFinite(a : Finite, b : Finite) : LongBound
+    {
+        val x = a.value
+        val y = b.value
+
+        return when {
+            x == 0L || y == 0L -> Finite(0L)
+            x == Long.MIN_VALUE && y == -1L || y == Long.MIN_VALUE && x == -1L -> PositiveInfinity
+            else -> {
+                val r = x * y
+
+                when {
+                    r / x == y -> Finite(r)
+                    (x > 0) == (y > 0) -> PositiveInfinity
+                    else -> NegativeInfinity
+                }
+            }
+        }
     }
 
     /**
@@ -169,31 +212,12 @@ object LongMath {
      * @return product or `null` if no unique bound exists
      */
     fun multiply(a: LongBound, b: LongBound): LongBound? = when {
-            (a.isZero && b.isInfinite) || (b.isZero && a.isInfinite) -> null
-            a.isInfinite || b.isInfinite ->
-                if (sameSign(a, b)) PositiveInfinity
-                else NegativeInfinity
-
-            else -> {
-                val x = a.finiteValue
-                val y = b.finiteValue
-
-                if (x == 0L || y == 0L)
-                    Finite(0)
-                else if (x == Long.MIN_VALUE && y == -1L ||
-                    y == Long.MIN_VALUE && x == -1L)
-                    PositiveInfinity
-                else {
-                    val r = x * y
-
-                    when {
-                        r / x == y -> Finite(r)
-                        (x > 0) == (y > 0) -> PositiveInfinity
-                        else -> NegativeInfinity
-                    }
-                }
-            }
-        }
+        (a.isZero && b.isInfinite) || (b.isZero && a.isInfinite) -> null
+        a !is Finite || b !is Finite ->
+            if (sameSign(a, b)) PositiveInfinity
+            else NegativeInfinity
+        else -> multiplyFinite(a, b)
+    }
 
     /**
      * Divides two integer bounds.

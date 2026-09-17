@@ -25,7 +25,7 @@ internal interface AADDMath: NumericApi<Real, AffineForm, Double> {
     override fun divide(a: Real, b: Double): Real = a.applyOther(b, ::divide)
 
     override fun negate(value: AADD): AADD = value.apply(::negate)
-    override fun sqrt(value: AADD): AADD = value.apply(::sqrt)
+    override fun sqrt(value: AADD): AADD = value.applySplit(::sqrt)
     override fun sqr(value: AADD): AADD = value.apply(::sqr)
     override fun pow(value: AADD, exponent: Double): AADD = value.applyOther(exponent, ::pow)
     override fun pow(value: AADD, exponent: AADD): AADD = value.apply(exponent, ::pow)

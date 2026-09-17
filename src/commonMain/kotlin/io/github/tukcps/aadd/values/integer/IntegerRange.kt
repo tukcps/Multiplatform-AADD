@@ -91,16 +91,6 @@ class IntegerRange(
     //
     // ------------------ set operations -----------------
     //
-    /**
-     * Returns whether this set contains [other].
-     *
-     * @param other subset candidate
-     */
-    override operator fun contains(other: NumberRange<LongBound>): Boolean =
-        !other.isEmpty() &&
-                !isEmpty() &&
-                other.min >= min &&
-                other.max <= max
 
     /**
      * Returns the intersection of two integer ranges.
@@ -284,28 +274,15 @@ class IntegerRange(
             val parts = value.split("..", limit = 2)
 
             return if (parts.size == 1) {
-                val bound = parseBound(parts[0])
+                val bound = LongBound.parse(parts[0])
                 IntegerRange(bound, bound)
             } else {
                 IntegerRange(
-                    parseBound(parts[0]),
-                    parseBound(parts[1])
+                    LongBound.parse(parts[0]),
+                    LongBound.parse(parts[1])
                 )
             }
         }
-
-        /**
-         * Parses a single bound.
-         *
-         * @param text textual bound
-         * @return parsed bound
-         */
-        private fun parseBound(text: String): LongBound =
-            when (text.trim()) {
-                "*" -> LongBound.PositiveInfinity
-                "-*" -> LongBound.NegativeInfinity
-                else -> LongBound.Finite(text.trim().toLong())
-            }
     }
 
     override fun hashCode(): Int {

@@ -219,17 +219,17 @@ class AADDTests {
         val restrictedRange = create(this, RealRange(1.1..1.9), 1.5, 0.0, terms)
         // Test real
         val a = leaf(affineForm1)
-        val sqrt1 = sqrt(a) as AADD.Leaf
+        val sqrt1 = abs(sqrt(a)) as AADD.Leaf
         assertEquals(1.2071, sqrt1.central, 0.1)
         assertEquals(1.0, sqrt1.min.finiteValue, 0.01)
         assertEquals(kotlin.math.sqrt(2.0), sqrt1.max.finiteValue, 0.01)
         val b = leaf(largerValue)
-        val sqrt2 = sqrt(b) as AADD.Leaf
+        val sqrt2 = abs(sqrt(b)) as AADD.Leaf
         assertEquals(3.13, sqrt2.central, 0.1)
         assertEquals(kotlin.math.sqrt(7.0), sqrt2.min.finiteValue, 0.01)
         assertEquals(kotlin.math.sqrt(13.0), sqrt2.max.finiteValue, 0.01)
         val c = leaf(restrictedRange)
-        val sqrt3 = sqrt(c) as AADD.Leaf
+        val sqrt3 = abs(sqrt(c)) as AADD.Leaf
         assertEquals(1.21, sqrt3.central, 0.1)
         assertEquals(1.0, sqrt1.min.finiteValue, 0.01)
         assertEquals(kotlin.math.sqrt(a.max.finiteValue), sqrt1.max.finiteValue, 0.01)

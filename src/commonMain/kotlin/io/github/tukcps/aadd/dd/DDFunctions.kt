@@ -4,25 +4,35 @@ package io.github.tukcps.aadd.dd
 import io.github.tukcps.aadd.DDBuilder.BoolMath.and
 import io.github.tukcps.aadd.DDBuilder.BoolMath.or
 import io.github.tukcps.aadd.DDBuilder.IntMath.div
+import io.github.tukcps.aadd.DDBuilder.IntMath.exp
+import io.github.tukcps.aadd.DDBuilder.IntMath.ln
+import io.github.tukcps.aadd.DDBuilder.IntMath.log
+import io.github.tukcps.aadd.DDBuilder.IntMath.log2
 import io.github.tukcps.aadd.DDBuilder.IntMath.minus
 import io.github.tukcps.aadd.DDBuilder.IntMath.negate
 import io.github.tukcps.aadd.DDBuilder.IntMath.plus
-import io.github.tukcps.aadd.DDBuilder.IntMath.times
-import io.github.tukcps.aadd.DDBuilder.IntMath.log
-import io.github.tukcps.aadd.DDBuilder.IntMath.log2
+import io.github.tukcps.aadd.DDBuilder.IntMath.pow
 import io.github.tukcps.aadd.DDBuilder.IntMath.pow2
-import io.github.tukcps.aadd.DDBuilder.IntMath.exp
+import io.github.tukcps.aadd.DDBuilder.IntMath.sqr
+import io.github.tukcps.aadd.DDBuilder.IntMath.sqrt
+import io.github.tukcps.aadd.DDBuilder.IntMath.times
 import io.github.tukcps.aadd.DDBuilder.RealMath.div
+import io.github.tukcps.aadd.DDBuilder.RealMath.exp
+import io.github.tukcps.aadd.DDBuilder.RealMath.ln
+import io.github.tukcps.aadd.DDBuilder.RealMath.log
+import io.github.tukcps.aadd.DDBuilder.RealMath.log2
 import io.github.tukcps.aadd.DDBuilder.RealMath.minus
 import io.github.tukcps.aadd.DDBuilder.RealMath.negate
 import io.github.tukcps.aadd.DDBuilder.RealMath.plus
-import io.github.tukcps.aadd.DDBuilder.RealMath.times
-import io.github.tukcps.aadd.DDBuilder.RealMath.log
-import io.github.tukcps.aadd.DDBuilder.RealMath.log2
+import io.github.tukcps.aadd.DDBuilder.RealMath.pow
 import io.github.tukcps.aadd.DDBuilder.RealMath.pow2
-import io.github.tukcps.aadd.DDBuilder.RealMath.exp
+import io.github.tukcps.aadd.DDBuilder.RealMath.sqr
+import io.github.tukcps.aadd.DDBuilder.RealMath.sqrt
+import io.github.tukcps.aadd.DDBuilder.RealMath.times
 import io.github.tukcps.aadd.DDException
+import io.github.tukcps.aadd.values.integer.LongBound
 import io.github.tukcps.aadd.values.real.DoubleBound
+import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
 import kotlin.math.max
 
 operator fun DD<*>.plus(other: DD<*>): DD<*> = when (this) {
@@ -138,6 +148,24 @@ operator fun DD<*>.contains(x : Long) = when(this) {
     else -> false
 }
 
+operator fun DD<*>.contains(x : LongBound) = when(this) {
+    is AADD -> min <= x && max >= x
+    is IDD -> min <= x && max >= x
+    else -> false
+}
+
+operator fun DD<*>.contains(x : Double) = when(this) {
+    is AADD -> min.toDouble() <= x && max.toDouble() >= x
+    is IDD ->  min.toDouble() <= x && max.toDouble() >= x
+    else -> false
+}
+
+operator fun DD<*>.contains(x : DoubleBound) = when(this) {
+    is AADD -> min <= x && max >= x
+    is IDD ->  min.toDoubleBound() <= x && max.toDoubleBound() >= x
+    else -> false
+}
+
 /**
  * Returns number of internal nodes in a BDD.
  */
@@ -173,13 +201,35 @@ fun log(value: DD<*>, base: DD<*>): DD<*> = when (value) {
     else ->  throw DDException("log2 of incompatible types.")
 }
 
+fun pow(value: DD<*>, base: DD<*>): DD<*> = when (value) {
+    is AADD if base is AADD -> pow(value, base)
+    is IDD if base is IDD -> pow(value, base)
+    else ->  throw DDException("pow2 of incompatible types.")
+}
+
+fun ln(value: DD<*>): DD<*> = when (value) {
+    is AADD -> ln(value)
+    is IDD -> ln(value)
+    else ->  throw DDException("ln of incompatible types.")
+}
+
 fun exp(value: DD<*>): DD<*> = when (value) {
     is AADD -> exp(value)
     is IDD -> exp(value)
     else ->  throw DDException("log2 of incompatible types.")
 }
 
+fun sqr(value: DD<*>): DD<*> = when (value) {
+    is AADD -> sqr(value)
+    is IDD -> sqr(value)
+    else ->  throw DDException("sqr of incompatible types.")
+}
 
+fun sqrt(value: DD<*>): DD<*> = when (value) {
+    is AADD -> sqrt(value)
+    is IDD -> sqrt(value)
+    else ->  throw DDException("sqrt of incompatible types.")
+}
 
 // fun DD<*>.structurallyEquals(dd: DD<*>, other: DD<*>): Boolean =
 //     structurallyEquals(dd, other)

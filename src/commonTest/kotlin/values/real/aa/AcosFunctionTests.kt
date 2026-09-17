@@ -1,15 +1,11 @@
 package values.real.aa
 
 import io.github.tukcps.aadd.util.Assertions.assertSafeInclusion
-import io.github.tukcps.aadd.util.Assertions
-import io.github.tukcps.aadd.values.real.aa.AcosFunction
-import io.github.tukcps.aadd.values.real.aa.AffineForm
-import io.github.tukcps.aadd.values.real.aa.linearize
+import io.github.tukcps.aadd.values.real.aa.*
 import io.github.tukcps.aadd.values.real.ia.acos
 import testutil.ddTest
 import kotlin.math.PI
-import kotlin.test.Test
-import kotlin.test.assertTrue
+import kotlin.test.*
 
 class AcosFunctionTests {
     @Test

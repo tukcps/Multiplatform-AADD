@@ -11,7 +11,7 @@ class DDTypeCastError: DDException("Attempt to use incompatible DD types.")
  * An internal error that is due to a bug;
  * e.g. a situation is detected that should normally never occur.
  */
-class DDInternalError constructor(msg: String): Exception(msg)
+class DDInternalError(msg: String): Exception(msg)
 
 
 class AADDAssertError(s:String):DDException(s)

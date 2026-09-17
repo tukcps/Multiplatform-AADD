@@ -1,5 +1,5 @@
 group = "io.github.tukcps"
-version = "0.9.7"
+version = "0.9.10"
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -27,12 +27,13 @@ kotlin {
     val isArm64 = procArch.startsWith("aarch64")
     val isX64 = procArch.startsWith("x86_64") || procArch.startsWith("x64") || procArch.startsWith("amd64")
 
-    @Suppress("UNUSED_VARIABLE")
-    val nativeTarget = when {
+    compilerOptions { freeCompilerArgs.add("-Xexpect-actual-classes") }
+
+    when {
         isMacOs -> {
             when {
                 isArm64 -> macosArm64("native"){ binaries { sharedLib { baseName = "aadd" } } }
-                isX64 -> macosX64("native") { binaries { sharedLib { baseName = "aadd" } } }
+                isX64 -> @Suppress("DEPRECATION") macosX64("native") { binaries { sharedLib { baseName = "aadd" } } }
                 else -> throw GradleException("Mac Processor Architecture not supported")
             }
         }
@@ -46,35 +47,29 @@ kotlin {
         }
 
         isWindows -> mingwX64("native"){
-            binaries{ sharedLib { baseName = "aadd" } }
+            binaries { sharedLib { baseName = "aadd" } }
         }
 
         else -> throw GradleException("Host OS is not supported in Kotlin/Native.")
     }
 
     sourceSets {
-        val commonMain by getting {
-            dependencies {
-                implementation(libs.kotlinx.coroutines)
-                implementation(libs.kotlinx.serialization.json)
-            }
+        commonMain.dependencies {
+            implementation(libs.kotlinx.coroutines)
+            implementation(libs.kotlinx.serialization.json)
         }
-        val commonTest by getting {
-            dependencies { implementation(kotlin("test")) }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
         }
-        val jvmMain by getting
-        val jvmTest by getting
-        val nativeMain by getting { dependencies{} }
-        val nativeTest by getting {
-            dependencies { implementation(kotlin("test")) }
-        }
-    }
-    sourceSets.commonTest.dependencies {
-        implementation(kotlin("test"))
     }
 }
 
-val javadocJar by tasks.registering(Jar::class) {
+tasks.named<Test>("jvmTest") {
+    useJUnitPlatform()
+    outputs.upToDateWhen { false }
+}
+
+val javadocJar = tasks.register<Jar>("javadocJar") {
     group = JavaBasePlugin.DOCUMENTATION_GROUP
     description = "Assembles Javadoc JAR"
     archiveClassifier.set("javadoc")

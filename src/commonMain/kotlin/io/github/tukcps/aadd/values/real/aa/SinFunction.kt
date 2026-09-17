@@ -2,9 +2,7 @@ package io.github.tukcps.aadd.values.real.aa
 
 import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
 import io.github.tukcps.aadd.values.real.aa.AffineForm.Companion.math
-import io.github.tukcps.aadd.values.real.ia.RealRange
-import io.github.tukcps.aadd.values.real.ia.containsPeriodic
-import io.github.tukcps.aadd.values.real.ia.sin
+import io.github.tukcps.aadd.values.real.ia.*
 import io.github.tukcps.aadd.values.real.rounding.Rounding
 import kotlin.math.*
 
@@ -59,7 +57,7 @@ internal fun periodicPoints(
     }
 }
 
-internal fun SinFunction.linearize(x: AffineForm): LinearApproximation? =
+internal fun SinFunction.linearize(x: AffineForm): LinearApproximation =
     TaylorApproximation.linearize(this, x)
 
 fun sin(x: AffineForm): AffineForm = SinFunction.approximate(x)

@@ -49,6 +49,11 @@ interface Bound : Comparable<Bound> {
     val isOne: Boolean
 
     /**
+     * Returns -1 if this bound is negative, 0 if it is exactly 0, or +1 if it is positive.
+     */
+    val sign : Int
+
+    /**
      * Comparison for ordering
      */
     override fun compareTo(other: Bound): Int

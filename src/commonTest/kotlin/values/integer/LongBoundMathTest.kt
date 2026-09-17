@@ -1,16 +1,12 @@
 package values.integer
 
+import io.github.tukcps.aadd.util.Assertions.assertEquals
 import io.github.tukcps.aadd.values.integer.LongBound
 import io.github.tukcps.aadd.values.integer.LongBound.NegativeInfinity.eq
 import io.github.tukcps.aadd.values.integer.LongMath
 import io.github.tukcps.aadd.values.integer.LongMath.isNegative
 import io.github.tukcps.aadd.values.integer.LongMath.isPositive
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
+import kotlin.test.*
 
 class LongBoundMathTest {
 
@@ -154,5 +150,32 @@ class LongBoundMathTest {
         val b2 = LongBound.NegativeInfinity eq 1000L
         assertEquals(false, b2)
         assertEquals(false, b1)
+    }
+
+    @Test
+    fun testParsing()
+    {
+        assertEquals(-1099, LongBound.parse("-1099"))
+        // should "inf" be allowed for parity with DoubleBound.parse ?
+        assertSame(LongBound.PositiveInfinity, LongBound.parse("*"))
+        assertSame(LongBound.PositiveInfinity, LongBound.parse("+*"))
+        assertSame(LongBound.NegativeInfinity, LongBound.parse("-*"))
+        // boundary conditions
+        assertEquals(Long.MIN_VALUE, LongBound.parse(Long.MIN_VALUE.toString()))
+        assertEquals(Long.MAX_VALUE, LongBound.parse(Long.MAX_VALUE.toString()))
+
+        // whitespace tolerance
+        assertEquals(42, LongBound.parse("   42     "))
+        assertEquals(-42, LongBound.parse("   -42     "))
+
+
+        // error cases
+        assertFailsWith<NumberFormatException> { LongBound.parse("not a number") }
+        assertFailsWith<NumberFormatException> { LongBound.parse("-  42") }
+        assertFailsWith<NumberFormatException> { LongBound.parse("---42") }
+        assertFailsWith<NumberFormatException> { LongBound.parse("42   24") }
+        // overflow
+        assertFailsWith<NumberFormatException> { LongBound.parse("9999999999999999999") }
+        assertFailsWith<NumberFormatException> { LongBound.parse(Long.MIN_VALUE.toString().removePrefix("-")) }
     }
 }

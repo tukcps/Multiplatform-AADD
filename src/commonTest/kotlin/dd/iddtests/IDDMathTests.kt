@@ -5,12 +5,9 @@ import io.github.tukcps.aadd.DDBuilder.IntMath.pow2
 import io.github.tukcps.aadd.DDBuilder.IntMath.sqrt
 import io.github.tukcps.aadd.dd.IDD
 import io.github.tukcps.aadd.util.Assertions.assertEquals
-import io.github.tukcps.aadd.util.Assertions.assertSafeInclusion
-import io.github.tukcps.aadd.values.integer.IntegerRange
-import io.github.tukcps.aadd.values.integer.sqr
+import io.github.tukcps.aadd.values.integer.*
 import testutil.ddTest
-import kotlin.test.Test
-import kotlin.test.assertTrue
+import kotlin.test.*
 
 class IDDMathTests {
     @Test

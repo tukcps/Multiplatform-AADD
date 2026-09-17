@@ -1,11 +1,13 @@
 package io.github.tukcps.aadd.values.real.aa
 
+import io.github.tukcps.aadd.dd.AADD
 import io.github.tukcps.aadd.values.real.DoubleBound
 import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
 import io.github.tukcps.aadd.values.real.ia.RealRange
 import io.github.tukcps.aadd.values.real.ia.sqrt
 import io.github.tukcps.aadd.values.real.rounding.IEEE754RoundingMath
 import io.github.tukcps.aadd.values.real.rounding.Rounding
+import kotlin.uuid.Uuid
 
 /**
  * Square root function.
@@ -15,12 +17,12 @@ import io.github.tukcps.aadd.values.real.rounding.Rounding
  * approximation with an interval enclosure.
  */
 internal object SqrtFunction : UnaryFunction {
-
     private val math = IEEE754RoundingMath
 
     override val domain = RealRange(DoubleBound.Finite(0.0), DoubleBound.PositiveInfinity)
-    override val image = RealRange(DoubleBound.Finite(0.0), DoubleBound.PositiveInfinity)
-    override fun curvature(x: RealRange) = Curvature.CONCAVE
+    override val image = RealRange(DoubleBound.NegativeInfinity, DoubleBound.PositiveInfinity)
+    override fun curvature(x: RealRange) = if (x.min.toDouble() >= 0.0) Curvature.CONCAVE else
+        if (x.max.toDouble() <= 0.0) Curvature.CONVEX else Curvature.MIXED
 
     override fun value(x: Double, rounding: Rounding) = math.sqrt(x, rounding)
 
@@ -50,4 +52,10 @@ internal object SqrtFunction : UnaryFunction {
 internal fun SqrtFunction.linearize(x: AffineForm) =
     MinimaxApproximation.linearize(this, x)
 
-fun sqrt(x: AffineForm): AffineForm = SqrtFunction.approximate(x)
+fun sqrt(x: AffineForm): AADD {
+    val pos = SqrtFunction.approximate(x)
+    val neg = -pos
+    val sel = x.builder.variable(Uuid.random().toString())
+    val both = sel.ite(x.builder.leaf(pos), x.builder.leaf(neg))
+    return both
+}

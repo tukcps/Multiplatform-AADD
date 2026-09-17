@@ -1,10 +1,8 @@
 package values.real
 
-import io.github.tukcps.aadd.values.real.DoubleBound
-import io.github.tukcps.aadd.values.real.plus
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
+import io.github.tukcps.aadd.util.Assertions.assertEquals
+import io.github.tukcps.aadd.values.real.*
+import kotlin.test.*
 
 class DoubleBoundTests {
     @Test

@@ -66,7 +66,7 @@ fun add(a: IntegerRange, b: Long): IntegerRange {
     if (a.isEmpty()) return IntegerRange.Empty
     val lower = a.min + LongBound.Finite(b)
     val upper = a.max + LongBound.Finite(b)
-    return IntegerRange(lower ?: LongBound.NegativeInfinity, upper ?: LongBound.PositiveInfinity)
+    return IntegerRange(lower, upper)
 }
 
 /**
@@ -90,7 +90,7 @@ fun subtract(a: IntegerRange, b: Long): IntegerRange {
     if (a.isEmpty()) return IntegerRange.Empty
     val lower = a.min - LongBound.Finite(b)
     val upper = a.max - LongBound.Finite(b)
-    return IntegerRange(lower ?: LongBound.NegativeInfinity, upper ?: LongBound.PositiveInfinity)
+    return IntegerRange(lower, upper)
 }
 
 /**
@@ -297,12 +297,12 @@ fun sqrt(value: IntegerRange): IntegerRange =
         value.isEmpty() -> IntegerRange.Empty
         value.max < LongBound.Finite(0) -> IntegerRange.Empty
         else -> {
-            val lower =
-                if (value.min < LongBound.Finite(0)) 0L
-                else ceil(kotlin.math.sqrt(value.min.finiteValue.toDouble())).toLong()
+            val lower = when {
+                value.min < LongBound.Finite(0) -> 0L
+                else -> ceil(kotlin.math.sqrt(value.min.finiteValue.toDouble())).toLong()
+            }
 
-            val upper =
-                when (value.max) {
+            val upper = when (value.max) {
                     LongBound.PositiveInfinity -> LongBound.PositiveInfinity
                     is LongBound.Finite -> LongBound.Finite(
                             ceil(kotlin.math.sqrt(value.max.value.toDouble())).toLong()

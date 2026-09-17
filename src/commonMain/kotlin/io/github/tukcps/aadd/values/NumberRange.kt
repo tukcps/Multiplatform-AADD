@@ -1,5 +1,6 @@
 package io.github.tukcps.aadd.values
 
+import io.github.tukcps.aadd.util.isNotEmpty
 import io.github.tukcps.aadd.values.bool.XBool
 
 /**
@@ -45,12 +46,12 @@ interface NumberRange<B : Bound> : ClosedRange<B>, NumericValue {
     /**
      * Returns whether both bounds are finite.
      */
-    fun isFinite(): Boolean = min.isInfinite && max.isInfinite && !isEmpty()
+    fun isFinite(): Boolean = min.isInfinite && max.isInfinite && isNotEmpty()
 
     /**
      * Returns whether this range represents exactly one value.
      */
-    fun isScalar(): Boolean = !isEmpty() && min == max
+    fun isScalar(): Boolean = isNotEmpty() && min == max
 
     /**
      * Returns whether this range represents zero.
@@ -69,7 +70,7 @@ interface NumberRange<B : Bound> : ClosedRange<B>, NumericValue {
      * @return `true` iff the value is contained in this range
      */
     override operator fun contains(value: B): Boolean =
-        !isEmpty() && value >= min && value <= max
+        isNotEmpty() && value >= min && value <= max
 
     /**
      * Returns whether this range completely contains another range.
@@ -78,7 +79,7 @@ interface NumberRange<B : Bound> : ClosedRange<B>, NumericValue {
      * @return `true` iff this range contains the other range
      */
     operator fun contains(other: NumberRange<B>): Boolean =
-        !other.isEmpty() && other.min >= min && other.max <= max
+        other.isEmpty() || (isNotEmpty() && other.min >= min && other.max <= max)
 
     /**
      * Returns the intersection of this range and another range.

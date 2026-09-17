@@ -3,10 +3,8 @@ package io.github.tukcps.aadd.values.real.aa
 import io.github.tukcps.aadd.values.real.DoubleBound
 import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
 import io.github.tukcps.aadd.values.real.aa.AffineForm.Companion.math
-import io.github.tukcps.aadd.values.real.ia.RealRange
-import io.github.tukcps.aadd.values.real.ia.exp
+import io.github.tukcps.aadd.values.real.ia.*
 import io.github.tukcps.aadd.values.real.rounding.Rounding
-import io.github.tukcps.aadd.values.real.toDoubleBound
 import kotlin.math.exp
 
 object ExpFunction : UnaryFunction {

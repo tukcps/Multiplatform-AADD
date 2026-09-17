@@ -1,6 +1,5 @@
 package io.github.tukcps.aadd.values.real.ia
 
-import io.github.tukcps.aadd.values.real.DoubleBound
 import io.github.tukcps.aadd.values.real.DoubleBound.*
 import io.github.tukcps.aadd.values.real.DoubleBoundMath
 import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
@@ -8,20 +7,10 @@ import io.github.tukcps.aadd.values.real.aa.AffineForm.Companion.math
 import io.github.tukcps.aadd.values.real.rounding.FMA
 import io.github.tukcps.aadd.values.real.rounding.Rounding
 import io.github.tukcps.aadd.values.real.unaryMinus
-import kotlin.math.PI
-import kotlin.math.ceil
-import kotlin.math.floor
-import kotlin.math.ln
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.nextDown
-import kotlin.math.nextUp
-import kotlin.math.pow
-import kotlin.ranges.rangeTo
-
+import kotlin.math.*
 
 fun negate(range: RealRange): RealRange =
-    RealRange( (-range.max) ?: NegativeInfinity, (-range.min) ?: PositiveInfinity)
+    RealRange(-range.max, -range.min)
 
 /**
  * Returns the sum of two real ranges.
@@ -98,28 +87,28 @@ fun affine(a: RealRange, alpha: Double, delta: Double, noise: Double = 0.0): Rea
 fun divide(a: RealRange, b: RealRange): RealRange =
     multiply(a, inv(b))
 
-fun RealRange.sqr(): RealRange =
+fun sqr(value: RealRange): RealRange =
     when {
-        isEmpty() -> RealRange.Empty
+        value.isEmpty() -> RealRange.Empty
 
-        min >= Finite(0.0) ->
+        value.min >= Finite(0.0) ->
             RealRange(
-                DoubleBoundMath.multiply(min, min, Rounding.DOWN)!!,
-                DoubleBoundMath.multiply(max, max, Rounding.UP)!!
+                DoubleBoundMath.multiply(value.min, value.min, Rounding.DOWN)!!,
+                DoubleBoundMath.multiply(value.max, value.max, Rounding.UP)!!
             )
 
-        max <= Finite(0.0) ->
+        value.max <= Finite(0.0) ->
             RealRange(
-                DoubleBoundMath.multiply(max, max, Rounding.DOWN)!!,
-                DoubleBoundMath.multiply(min, min, Rounding.UP)!!
+                DoubleBoundMath.multiply(value.max, value.max, Rounding.DOWN)!!,
+                DoubleBoundMath.multiply(value.min, value.min, Rounding.UP)!!
             )
 
         else ->
             RealRange(
                 Finite(0.0),
                 DoubleBoundMath.max(
-                    DoubleBoundMath.multiply(min, min, Rounding.UP)!!,
-                    DoubleBoundMath.multiply(max, max, Rounding.UP)!!
+                    DoubleBoundMath.multiply(value.min, value.min, Rounding.UP)!!,
+                    DoubleBoundMath.multiply(value.max, value.max, Rounding.UP)!!
                 )
             )
     }
@@ -194,7 +183,7 @@ fun pow(x: RealRange, exponent: Double): RealRange {
         }
 
         val upper = max(
-            DoubleBoundMath.pow((-domain.min)?: NegativeInfinity, exponent, Rounding.UP)?.finiteValue ?: Double.POSITIVE_INFINITY,
+            DoubleBoundMath.pow(-domain.min, exponent, Rounding.UP)?.finiteValue ?: Double.POSITIVE_INFINITY,
             DoubleBoundMath.pow(domain.max, exponent, Rounding.UP)?.finiteValue ?: Double.POSITIVE_INFINITY
         )
         return RealRange(0.0..upper)

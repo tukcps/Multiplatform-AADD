@@ -1,10 +1,13 @@
 package io.github.tukcps.aadd.values.real.ia
 
+import io.github.tukcps.aadd.util.toDoubleExact
+import io.github.tukcps.aadd.util.Tolerance
 import io.github.tukcps.aadd.values.NumberRange
 import io.github.tukcps.aadd.values.bool.XBool
 import io.github.tukcps.aadd.values.real.DoubleBound
 import io.github.tukcps.aadd.values.real.DoubleBound.*
 import io.github.tukcps.aadd.values.real.DoubleBoundMath
+import io.github.tukcps.aadd.values.real.rounding.Rounding
 import io.github.tukcps.aadd.values.real.toDoubleBound
 
 /**
@@ -46,6 +49,9 @@ open class RealRange(
     fun isReals(): Boolean =
         min === NegativeInfinity && max === PositiveInfinity
 
+    /** @return Whether this range is scalar under the given tolerance */
+    fun RealRange.isScalar(t : Tolerance) = t.areEqual(min, max)
+
     override fun isZero(): Boolean =
         isScalar() && min.isZero
 
@@ -70,14 +76,8 @@ open class RealRange(
     override infix fun union(other: NumberRange<DoubleBound>): RealRange =
         join(other)
 
-    override fun contains(value: DoubleBound): Boolean =
-        !isEmpty() && value >= min && value <= max
-
     operator fun contains(value: Double): Boolean =
-        value.toDoubleBound() == null || contains(value.toDoubleBound()!!)
-
-    override fun contains(other: NumberRange<DoubleBound>): Boolean =
-        !other.isEmpty() && other.min >= min && other.max <= max
+        value.toDoubleBound()?.let { contains(it) } ?: true
 
     override fun greaterThan(other: NumberRange<DoubleBound>): XBool =
         when {
@@ -130,6 +130,10 @@ open class RealRange(
     ): RealRange =
         RealRange(min, max)
 
+    /** Destructuring like data class */
+    operator fun component1() = this.min
+    operator fun component2() = this.max
+
     /**
      * Otherwise, only referential equality.
      */
@@ -159,6 +163,8 @@ open class RealRange(
 
         /**
          * Parses a real range.
+         * If values are specified that cannot be represented exactly, the resulting range is the smallest
+         * representable range that contains the specified range.
          *
          * Supported syntax:
          *
@@ -177,21 +183,16 @@ open class RealRange(
                 value == "∅" -> Empty
                 value.equals("Real", true) -> Reals
                 ".." in value -> {
-                    val parts = value.split("..", limit = 2)
-                    RealRange(
-                        parseBound(parts[0]),
-                        parseBound(parts[1])
-                    )
+                    val (low,high) = value.split("..", limit = 2)
+
+                    RealRange(DoubleBound.parse(low, Rounding.DOWN), DoubleBound.parse(high, Rounding.UP))
                 }
-                else -> RealRange(parseBound(value), parseBound(value))
+                else -> when(val trimmed = text.trim().uppercase()) {
+                    "-*" , "-INF" -> RealRange(NegativeInfinity, NegativeInfinity)
+                    "*" , "INF", "+*", "+INF" -> RealRange(PositiveInfinity, PositiveInfinity)
+                    else -> trimmed.toDoubleExact()
+                }
             }
         }
-
-        private fun parseBound(value: String): DoubleBound =
-            when (value.trim().uppercase()) {
-                "-*" , "-INF" -> NegativeInfinity
-                "*" , "INF" -> PositiveInfinity
-                else -> Finite(value.trim().toDouble())
-            }
     }
 }

@@ -1,10 +1,8 @@
 package io.github.tukcps.aadd.dd
 
-import io.github.tukcps.aadd.Integer
-import io.github.tukcps.aadd.NumericApi
+import io.github.tukcps.aadd.*
 import io.github.tukcps.aadd.values.NumberRange
 import io.github.tukcps.aadd.values.integer.*
-import io.github.tukcps.aadd.values.real.aa.power2
 
 
 interface IDDMath: NumericApi<Integer, IntegerRange, Long> {

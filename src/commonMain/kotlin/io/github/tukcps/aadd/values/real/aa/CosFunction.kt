@@ -37,7 +37,7 @@ internal object CosFunction : UnaryFunction {
     }
 }
 
-internal fun CosFunction.linearize(x: AffineForm): LinearApproximation? =
+internal fun CosFunction.linearize(x: AffineForm): LinearApproximation =
     TaylorApproximation.linearize(this, x)
 
 fun cos(x: AffineForm): AffineForm = CosFunction.approximate(x)

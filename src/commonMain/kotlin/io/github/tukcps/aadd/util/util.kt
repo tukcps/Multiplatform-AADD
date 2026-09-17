@@ -78,3 +78,6 @@ fun parseUSLongString(strNum : String) : Long
         return strNum.toLong()
     }
 }
+
+/** Missing negation of [ClosedRange.isEmpty] */
+fun ClosedRange<*>.isNotEmpty() = !isEmpty()

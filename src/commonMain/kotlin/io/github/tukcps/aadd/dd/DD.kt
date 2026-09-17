@@ -71,10 +71,33 @@ sealed interface DD<ValueType: ScalarValue> {
     fun isZero(): Boolean
     fun isOne(): Boolean
 
+    // Access to distinguished representations; might be singletons to be used.
+    //
+
+    /**
+     * `infeasible` leaf; defined in the builder as a leaf that has contradictions in the path from root to it.
+     * Hence, it can sometimes be simplified or removed from the DD.
+      */
     val infeasible: Leaf<ValueType>
+
+    /**
+     * `empty` leaf; defined in the builder as a leaf that is feasible, but that has no valid value.
+     */
     val empty: Leaf<ValueType>
+
+    /**
+     * `zero` leaf; defined in the builder as dedicated value for zero or false.
+     */
     val zero: Leaf<ValueType>
+
+    /**
+     * `one` leaf; defined in the builder as a dedicated value for one or false.
+     */
     val one: Leaf<ValueType>
+
+    /**
+     * `all` leaf; defined in the builder as a dedicated value for a value that can take any value (from its type).
+     */
     val all: Leaf<ValueType>
 
     /** @return the number of leaves.  */

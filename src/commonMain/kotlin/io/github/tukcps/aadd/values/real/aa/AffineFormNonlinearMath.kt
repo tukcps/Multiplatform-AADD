@@ -103,50 +103,6 @@ fun multiply(a: AffineForm, b: AffineForm): AffineForm {
     return create(a.builder, multiply(a as RealRange, b as RealRange), newCentral.value, noise, nts)
 }
 
-
-/**
- * Reciprocal, a min-Range Approximations which gives us division.
- * Based on "Self-validated numerical methods and applications" by Stolfi and de Figueiredo (p.69-70 3.12 Reciprocal)
- */
-/*
-fun inv(value: AffineForm): AffineForm {
-    when {
-        value.isEmpty() -> return value.builder.AF.Empty
-        value.max.isInfinite && value.min.isInfinite -> return value.builder.AF.All
-        value.isScalar() ->
-            return if (value.central == 0.0) value.builder.AF.Empty
-            else range(
-                value.builder,
-                math.div(1.0, value.central, Rounding.DOWN).toDoubleBound()?: DoubleBound.NegativeInfinity,
-                math.div(1.0, value.central, Rounding.UP).toDoubleBound()?: DoubleBound.PositiveInfinity
-            )
-        value.max.toDouble() == 0.0 -> return range(value.builder, invRange(value as RealRange))
-    }
-
-    if (0.0 in value)
-        return value.builder.AF.All // The result is infinity if 0 is included, but not in bounds
-
-    // Infinities etc. of value are handled above ...
-    val l = min(abs(value.min.finiteValue), abs(value.max.finiteValue))
-    val u = max(abs(value.min.finiteValue), abs(value.max.finiteValue))
-    var alpha = -1.0 / (u * u)
-    val den = if (value.min.finiteValue < 0.0) -2.0 else 2.0
-    var delta = (u+l)*(u+l)/(den*u*u*l)
-    var noise = (u-l)*(u-l)/(2*u*u*l)
-    noise += (noise.ulp + alpha.ulp + delta.ulp) + (u+l).ulp + (u-l).ulp
-
-    if(value.builder.settings.affineFormLinearizationScheme==DDBuilder.ApproximationScheme.Chebyshev) {
-        alpha=-1.0/(value.max.finiteValue*value.min.finiteValue)
-        var touchingPoint = sqrt(1/-alpha)
-        if(value.min.finiteValue<0)touchingPoint*=-1
-        delta = (1.0/value.min.finiteValue + 1.0/touchingPoint - alpha * (value.min.finiteValue + touchingPoint)) / 2.0
-        noise = abs(1.0/touchingPoint - 1/value.min.finiteValue - alpha * (touchingPoint - value.min.finiteValue) )/ 2.0
-    }
-    return affine(value,
-        invRange(RealRange(value)),
-        alpha, delta, max(0.0, noise))
-} */
-
 fun divide(numerator: AffineForm, denominator: AffineForm): AADD =
     numerator.builder.leaf(numerator) * invSplit(denominator)
 
@@ -262,5 +218,3 @@ fun constrainTo(af: AffineForm, range: RealRange): AffineForm {
         range(af.builder, newMin, newMax)
     return result
 }
-
-fun sqr(af: AffineForm): AffineForm = af*af

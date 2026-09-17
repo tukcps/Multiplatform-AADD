@@ -1,14 +1,8 @@
 package values.integer
 
-import io.github.tukcps.aadd.values.integer.IntegerRange
-import io.github.tukcps.aadd.values.integer.LongBound
-import io.github.tukcps.aadd.values.integer.pow
-import io.github.tukcps.aadd.values.integer.pow2
-import kotlin.test.Test
-import kotlin.test.assertFailsWith
-import kotlin.test.assertTrue
 import io.github.tukcps.aadd.util.Assertions.assertEquals
-import io.github.tukcps.aadd.values.integer.sqr
+import io.github.tukcps.aadd.values.integer.*
+import kotlin.test.*
 
 class IntegerRangeTests {
     @Test

@@ -26,5 +26,5 @@ data class ValueDAO(
 )
 
 fun DD<*>.toValueDAO(): ValueDAO = ValueDAO (
-    type = "AffineForm"
+    TODO()
 )

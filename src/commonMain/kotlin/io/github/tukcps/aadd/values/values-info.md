@@ -108,9 +108,9 @@ Possible bounds are:
  - +∞
  - NaN
 
-Note that `NaN` is used only where no mathematical value exists, 
+Note that `Empty` is used only where no mathematical value exists, 
 and only internally for Bounds as Bounds are single values, not sets -- and hence cannot be empty. 
-Remember, for constraint propagation, most operations prefer a conservative enclosure instead of producing `NaN`.
+Remember, for constraint propagation, most operations prefer a conservative enclosure instead of producing `Empty`.
 
 ### Ranges
 

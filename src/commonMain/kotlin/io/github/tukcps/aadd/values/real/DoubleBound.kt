@@ -1,7 +1,10 @@
 package io.github.tukcps.aadd.values.real
 
+import io.github.tukcps.aadd.util.internal.toDecimal
 import io.github.tukcps.aadd.values.Bound
+import io.github.tukcps.aadd.values.real.rounding.Rounding
 import kotlin.jvm.JvmInline
+import kotlin.math.sign
 
 /**
  * A bound on the extended real number line.
@@ -24,6 +27,26 @@ import kotlin.jvm.JvmInline
  * Hence, no performances losses.
  */
 sealed interface DoubleBound : Bound {
+    companion object {
+        /**
+         * Parses a double bound with rounding.
+         * Accepts "*" and "inf" (case-insensitive) for infinity (preceding sign is allowed).
+         * @param rounding How to round a value that cannot be represented exactly.
+         *                 `null` to avoid rounding and throw a [NumberFormatException] instead.
+         */
+        fun parse(str : String, rounding : Rounding?) : DoubleBound = when(val trimmed = str.trim().uppercase()) {
+            "-*" , "-INF" -> NegativeInfinity
+            "*" , "INF", "+*", "+INF" -> PositiveInfinity
+            else -> trimmed.toDecimal().let {
+                when {
+                    rounding === null -> Finite(
+                        it.preciseDouble ?: throw NumberFormatException("Not an exactly representable double")
+                    )
+                    else -> it.toDoubleBound(rounding)
+                }
+            }
+        }
+    }
 
     /**
      * Returns the finite value.
@@ -74,6 +97,12 @@ sealed interface DoubleBound : Bound {
 
     override val isOne: Boolean
         get() = this is Finite && value == 1.0
+
+    override val sign : Int get() = when(this) {
+	    is Finite -> value.sign.toInt()
+	    NegativeInfinity -> -1
+	    PositiveInfinity -> +1
+    }
 
     /**
      * Compares two bounds on the extended real number line.

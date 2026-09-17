@@ -35,7 +35,7 @@ class WaterLevelBenchmark {
             }
 
             println("Ptime: $time mSec")
-            println("LPSolver calls: ${lpCalls}")
+            println("LPSolver calls: $lpCalls")
 
             // Should be ok for all somehow recent computers.
             // - MacPro, 3.7GHz e.g. +- 400 (depends on temp, etc.)

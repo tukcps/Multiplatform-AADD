@@ -151,12 +151,12 @@ class StateTuple(
 
         for(contVar in continuousMap)
         {
-            stringRepresentation += "${contVar.toString()},"
+            stringRepresentation += "$contVar,"
         }
 
         for(discVar in discreteMap)
         {
-            stringRepresentation += "${discVar.toString()},"
+            stringRepresentation += "$discVar,"
         }
         stringRepresentation = stringRepresentation.dropLast(1)
         stringRepresentation += "]"

@@ -1,5 +1,7 @@
 package io.github.tukcps.aadd.values.integer
 
+import io.github.tukcps.aadd.values.integer.LongBound.Finite
+
 /**
  * Returns the absolute value of a long bound.
  * @param x the operand
@@ -28,15 +30,25 @@ operator fun LongBound.unaryMinus(): LongBound =
 operator fun LongBound.plus(other: LongBound): LongBound? =
     LongMath.add(this, other)
 
+operator fun Finite.plus(other : Finite) = LongMath.addFinite(this as LongBound, other)
+operator fun Finite.plus(other : LongBound) : LongBound = LongMath.addFinite(this, other)
+operator fun LongBound.plus(other : Finite) : LongBound = LongMath.addFinite(this, other)
+
 /**
  * Adds a Long to an integer bounds.
  * The Long is by nature finite.
+ * This operation is total.
+ *
  * @receiver the left operand
  * @param other the right operand
  * @return the sum of both operands
  */
-operator fun LongBound.plus(other: Long): LongBound? =
-    LongMath.add(this, LongBound.Finite(other))
+operator fun LongBound.plus(other: Long): LongBound =
+    LongMath.addFinite(this, Finite(other))
+
+operator fun LongBound.plus(other : Int): LongBound =
+    LongMath.addFinite(this, Finite(other.toLong()))
+
 
 /**
  * Subtracts one integer bound from another.
@@ -48,6 +60,15 @@ operator fun LongBound.plus(other: Long): LongBound? =
 operator fun LongBound.minus(other: LongBound): LongBound? =
     LongMath.subtract(this, other)
 
+operator fun Finite.minus(other : LongBound) : LongBound =
+    LongMath.subtractFinite(this, other)
+
+operator fun LongBound.minus(other : Finite) : LongBound =
+    LongMath.subtractFinite(this, other)
+
+operator fun Finite.minus(other : Finite) : LongBound =
+    LongMath.subtractFinite(this, other)
+
 /**
  * Subtracts a Long from an integer bound.
  *
@@ -55,8 +76,11 @@ operator fun LongBound.minus(other: LongBound): LongBound? =
  * @param other the right operand
  * @return the difference
  */
-operator fun LongBound.minus(other: Long): LongBound? =
-    LongMath.subtract(this, LongBound.Finite(other))
+operator fun LongBound.minus(other: Long): LongBound =
+    LongMath.subtractFinite(this, Finite(other))
+
+operator fun LongBound.minus(other : Int): LongBound =
+    LongMath.subtractFinite(this, Finite(other.toLong()))
 
 /**
  * Multiplies an integer bounds with a Long.
@@ -66,7 +90,10 @@ operator fun LongBound.minus(other: Long): LongBound? =
  * @return the product
  */
 operator fun LongBound.times(other: Long): LongBound? =
-    LongMath.multiply(this, LongBound.Finite(other))
+    LongMath.multiply(this, Finite(other))
+
+operator fun Finite.times(other : Long) : LongBound =
+    LongMath.multiplyFinite(this, Finite(other))
 
 /**
  * Multiplies two integer bounds.
@@ -77,6 +104,9 @@ operator fun LongBound.times(other: Long): LongBound? =
 operator fun LongBound.times(other: LongBound): LongBound? =
     LongMath.multiply(this, other)
 
+operator fun Finite.times(other: Finite): LongBound =
+    LongMath.multiplyFinite(this, other)
+
 /**
  * Divides one integer bound by another.
  * @receiver the dividend
@@ -84,7 +114,7 @@ operator fun LongBound.times(other: LongBound): LongBound? =
  * @return the quotient
  */
 operator fun LongBound.div(other: Long): LongBound? =
-    LongMath.divide(this, LongBound.Finite(other))
+    LongMath.divide(this, Finite(other))
 
 /**
  * Divides one integer bound by a Long.
