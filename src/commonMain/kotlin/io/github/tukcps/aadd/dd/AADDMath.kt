@@ -2,10 +2,10 @@ package io.github.tukcps.aadd.dd
 
 import io.github.tukcps.aadd.NumericApi
 import io.github.tukcps.aadd.Real
+import io.github.tukcps.aadd.values.IntegerRange
 import io.github.tukcps.aadd.values.NumberRange
-import io.github.tukcps.aadd.values.integer.IntegerRange
-import io.github.tukcps.aadd.values.real.DoubleBound
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
+import io.github.tukcps.aadd.values.bounds.DoubleBound
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
 import io.github.tukcps.aadd.values.real.aa.*
 import io.github.tukcps.aadd.values.real.ia.RealRange
 import kotlin.math.ceil
@@ -25,7 +25,8 @@ internal interface AADDMath: NumericApi<Real, AffineForm, Double> {
     override fun divide(a: Real, b: Double): Real = a.applyOther(b, ::divide)
 
     override fun negate(value: AADD): AADD = value.apply(::negate)
-    override fun sqrt(value: AADD): AADD = value.applySplit(::sqrt)
+    override fun inverseSqr(value: AADD): AADD = value.applySplit(::inverseSqr)
+    override fun sqrt(value: AADD): AADD = value.apply(::sqrt)
     override fun sqr(value: AADD): AADD = value.apply(::sqr)
     override fun pow(value: AADD, exponent: Double): AADD = value.applyOther(exponent, ::pow)
     override fun pow(value: AADD, exponent: AADD): AADD = value.apply(exponent, ::pow)
@@ -71,7 +72,7 @@ internal interface AADDMath: NumericApi<Real, AffineForm, Double> {
 
     override operator fun AADD.plus(other: AADD): AADD = add(this, other)
     operator fun AADD.plus(other: NumberRange<DoubleBound>): AADD = apply(builder.leaf(other), ::add)
-    override operator fun AADD.plus(other: Double) = apply(builder.leaf(other), ::add)
+    override operator fun AADD.plus(other: Double) = apply(builder.leaf(AffineForm.scalar(builder, other)), ::add)
 
     override operator fun AADD.minus(other: AADD): AADD = subtract(this, other)
     operator fun AADD.minus(other: NumberRange<DoubleBound>): AADD = apply(builder.leaf(other), ::subtract)
@@ -100,7 +101,7 @@ internal interface AADDMath: NumericApi<Real, AffineForm, Double> {
     // fun AADD.root(other: AADD): AADD = this.apply(other) { x: Leaf, y: Leaf -> builder.leaf( root(x.value, y.value)) }
 
 
-    fun AADD.toIntRange(): IntegerRange = IntegerRange(min.toDouble().toLong(), max.toDouble().toLong())
+    fun AADD.toIntRange(): IntegerRange = IntegerRange(kotlin.math.floor(min.toDouble()).toLong(), ceil(max.toDouble()).toLong())
 
     /**
      * ceiling function for AADDs

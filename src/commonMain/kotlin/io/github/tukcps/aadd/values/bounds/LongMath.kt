@@ -1,8 +1,7 @@
-package io.github.tukcps.aadd.values.integer
+package io.github.tukcps.aadd.values.bounds
 
-import io.github.tukcps.aadd.values.integer.LongBound.*
+import io.github.tukcps.aadd.values.bounds.LongBound.*
 import kotlin.math.absoluteValue
-import kotlin.math.pow
 
 /**
  * ## Arithmetic on integer bounds.
@@ -323,8 +322,16 @@ object LongMath {
             NegativeInfinity -> null
             PositiveInfinity -> PositiveInfinity
             is Finite        -> if (value.value < 0L) null
-                                else Finite(kotlin.math.sqrt(value.value.toDouble()).toLong())
+                                else Finite(isqrt(value.value))
         }
+
+    /** Exact floor of the square root; corrects the rounding error of the double computation. */
+    private fun isqrt(v: Long): Long {
+        var r = kotlin.math.sqrt(v.toDouble()).toLong()
+        while (r > 0 && r > v / r) r--
+        while (r < 3037000499L && (r + 1) <= v / (r + 1)) r++
+        return r
+    }
 
     /**
      * Raises a bound to an integer power.
@@ -356,24 +363,23 @@ object LongMath {
 
             is Finite -> {
                 val value = base.value
+                val negative = value < 0L && exponent % 2L != 0L
+                val overflow = if (negative) NegativeInfinity else PositiveInfinity
 
-                if (value == 0L)
-                    Finite(0)
-                else {
-                    val negative = value < 0L && exponent % 2L != 0L
-
-                    val result = kotlin.math.abs(value.toDouble()).pow(exponent.toDouble())
-
-                    if (result > Long.MAX_VALUE)
-                        if (negative)
-                            NegativeInfinity
-                        else
-                            PositiveInfinity
-                    else {
-                        val r = result.toLong()
-
-                        if (negative) Finite(-r)
-                        else Finite(r)
+                when {
+                    value == 0L -> Finite(0)
+                    value == 1L || value == -1L -> Finite(if (negative) -1L else 1L)
+                    value == Long.MIN_VALUE || exponent >= 64L -> overflow // |value| >= 2
+                    else -> {
+                        // exact computation; double arithmetic loses precision above 2^53
+                        val magnitude = Finite(kotlin.math.abs(value))
+                        var r = 1L
+                        for (i in 0 until exponent) {
+                            val m = multiplyFinite(Finite(r), magnitude)
+                            if (m !is Finite) return overflow
+                            r = m.value
+                        }
+                        Finite(if (negative) -r else r)
                     }
                 }
             }

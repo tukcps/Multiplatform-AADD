@@ -1,8 +1,9 @@
 package io.github.tukcps.aadd.util
 
-import io.github.tukcps.aadd.values.real.DoubleBound
+import io.github.tukcps.aadd.values.bounds.*
+import io.github.tukcps.aadd.values.integer.IntegerRange
 import io.github.tukcps.aadd.values.real.ia.*
-import io.github.tukcps.aadd.values.real.toDoubleBound
+import io.github.tukcps.aadd.values.real.rounding.Rounding
 import kotlin.math.ulp
 
 /** Widens this range by a whole number of ULPs */
@@ -58,7 +59,7 @@ data class Tolerance(val relative : Double = 0.0, val absolute : Double = 0.0, v
         return r
     }
 
-    fun widen(x : DoubleBound) : RealRange = widen(RealRange(x,x))
+    fun widen(x : DoubleBound) : RealRange = widen(RealRange(x, x))
 
     /** Widens a double to the range of all values acceptable as equal under these tolerance settings */
     fun widen(x : Double) : RealRange = widen(x.toDoubleBound() ?: throw IllegalArgumentException("Input was NaN"))
@@ -81,5 +82,39 @@ data class Tolerance(val relative : Double = 0.0, val absolute : Double = 0.0, v
     fun areEqual(a : RealRange, b : RealRange) : Boolean = when {
         a.isEmpty() || b.isEmpty() -> a.isEmpty() && b.isEmpty()
         else -> areEqual(a.min, b.min) && areEqual(a.max, b.max)
+    }
+
+    fun widen(x : IntegerRange) : RealRange = widen(RealRange(
+        x.min.toDouble(Rounding.DOWN),
+        x.max.toDouble(Rounding.UP)
+    ))
+    fun widen(x : LongBound) : RealRange = widen(x.toDoubleExact())
+    fun widen(x : Long) : RealRange = widen(x.toDoubleExact())
+
+    fun areEqual(a : Long, b : Long) : Boolean = areEqual(LongBound.Finite(a), LongBound.Finite(b))
+
+    fun areEqual(a : LongBound, b : LongBound) : Boolean = when {
+        a == b -> true
+        a is LongBound.Finite && b is LongBound.Finite -> a.value in widen(b) || b.value in widen(a)
+        else -> false
+    }
+
+    fun areEqual(a : IntegerRange, b : IntegerRange) : Boolean = when {
+        a.isEmpty() || b.isEmpty() -> a.isEmpty() && b.isEmpty()
+        else -> areEqual(a.min, b.min) && areEqual(a.max, b.max)
+    }
+
+    fun compare(a : Double, b : Double) : Int = when {
+        areEqual(a,b) -> 0
+        a < b -> -1
+        a > b -> +1
+        else -> throw IllegalStateException("NaN cannot be compared")
+    }
+
+    fun compare(a : Long, b : Long) : Int = when {
+        areEqual(a,b) -> 0
+        a < b -> -1
+        a > b -> +1
+        else -> throw IllegalStateException("Impossible case in comparison")
     }
 }

@@ -2,14 +2,16 @@ package values.real.aa
 
 import io.github.tukcps.aadd.DDBuilder
 import io.github.tukcps.aadd.util.Assertions.assertSafeInclusion
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
+import io.github.tukcps.aadd.values.AffineForm
+import io.github.tukcps.aadd.values.AffineForm.Companion.create
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
 import io.github.tukcps.aadd.values.real.aa.*
-import io.github.tukcps.aadd.values.real.aa.AffineForm.Companion.create
 import io.github.tukcps.aadd.values.real.ia.RealRange
 import kotlin.math.pow
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import kotlin.test.*
+import io.github.tukcps.aadd.values.bounds.DoubleBound.Finite
+import io.github.tukcps.aadd.values.bounds.DoubleBound.PositiveInfinity
+import io.github.tukcps.aadd.values.bounds.DoubleBound.NegativeInfinity
 
 class AffineFormTest {
 
@@ -1000,4 +1002,97 @@ class AffineFormTest {
     */
 
      */
+
+    private val bugBuilder = DDBuilder()
+    private fun afRange(lo: Double, hi: Double) = AffineForm.range(bugBuilder, lo..hi)
+
+    @Test fun compareToUsesRanges() {
+        assertEquals(0, afRange(0.0, 1.0).compareTo(afRange(0.5, 2.0)))
+        assertEquals(-1, afRange(0.0, 1.0).compareTo(afRange(5.0, 6.0)))
+        assertEquals(1, afRange(5.0, 6.0).compareTo(afRange(0.0, 1.0)))
+    }
+
+    @Test fun anticorrelatedFormsAreNotSimilar() {
+        val x = afRange(-1.0, 1.0)
+        assertFalse(x.isSimilar(-x, 1e-3))
+        assertTrue(x.isSimilar(x, 1e-3))
+    }
+
+    @Test fun halfInfiniteFormEqualsItself() {
+        val h = AffineForm.range(bugBuilder, Finite(0.5), PositiveInfinity)
+        assertEquals(h, h)
+        assertEquals(h.hashCode(), h.hashCode())
+        assertEquals(h, AffineForm.range(bugBuilder, Finite(0.5), PositiveInfinity))
+    }
+
+    @Test fun cloneAndCopyDoNotShareNoiseTerms() {
+        val x = afRange(-1.0, 1.0)
+        val clone = x.clone()
+        assertNotSame(x.xi, clone.xi)
+        assertEquals(x, clone)
+        val before = HashMap(x.xi)
+        x.copy(max = Finite(0.5))
+        x.constrainToRange(RealRange(-0.5, 0.25))
+        assertEquals(before, x.xi, "copy/constrainToRange must not modify the original")
+    }
+
+    @Test fun floorAndCeilOfHalfInfiniteForms() {
+        val f = floor(AffineForm.range(bugBuilder, Finite(0.5), PositiveInfinity))
+        assertEquals(0.0, f.min.toDouble())
+        assertEquals(PositiveInfinity, f.max)
+        val c = ceil(AffineForm.range(bugBuilder, NegativeInfinity, Finite(0.5)))
+        assertEquals(NegativeInfinity, c.min)
+        assertEquals(1.0, c.max.toDouble())
+        val i = invCeil(AffineForm.range(bugBuilder, Finite(3.0), PositiveInfinity))
+        assertTrue(i.min.toDouble() <= 2.0, "ceil(2.5) = 3 must be in the inverse image: ${i.min}")
+        assertEquals(PositiveInfinity, i.max)
+    }
+
+    @Test fun floorCeilOfFiniteForms() {
+        val f = floor(afRange(1.5, 7.5))
+        assertEquals(1.0, f.min.toDouble()); assertEquals(7.0, f.max.toDouble())
+        val c = ceil(afRange(1.5, 7.5))
+        assertEquals(2.0, c.min.toDouble()); assertEquals(8.0, c.max.toDouble())
+        val ic = invCeil(afRange(2.0, 8.0))
+        assertTrue(ic.min.toDouble() <= 1.0); assertEquals(8.0, ic.max.toDouble())
+    }
+
+    @Test fun invFloorHasHalfWidthRadiusAndHandlesInfinity() {
+        val r = invFloor(afRange(1.0, 3.0))
+        assertEquals(1.0, r.min.toDouble()); assertEquals(4.0, r.max.toDouble())
+        assertEquals(1.5, r.radius, 1e-12)
+        val inf = invFloor(AffineForm.range(bugBuilder, Finite(1.0), PositiveInfinity))
+        assertEquals(1.0, inf.min.toDouble()); assertEquals(PositiveInfinity, inf.max)
+    }
+
+    @Test fun floorToIntRangeKeepsBothBounds() {
+        val r = floorToIntRange(afRange(1.5, 7.5))
+        assertEquals(1L, r.min.finiteValue)
+        assertEquals(7L, r.max.finiteValue)
+    }
+
+    @Test fun absDoesNotClaimFalseCorrelation() {
+        val x = afRange(-1.0, 1.0)
+        val d = abs(x) - x          // true range [0, 2]
+        assertTrue(d.min.toDouble() <= 0.0)
+        assertTrue(d.max.toDouble() >= 2.0, "abs(x) - x must reach 2, got ${d.max}")
+        assertEquals(0.0, abs(x).min.toDouble())
+        assertEquals(1.0, abs(x).max.toDouble())
+        val pos = afRange(1.0, 2.0)
+        assertEquals(pos, abs(pos))
+    }
+
+    @Test fun divisionByScalarIsEnclosing() {
+        val q = afRange(1.0, 3.0) / 3.0
+        assertTrue(q.min.toDouble() <= 1.0 / 3.0)
+        assertTrue(q.max.toDouble() >= 1.0)
+        assertTrue((afRange(1.0, 3.0) / 0.0).isEmpty())
+    }
+
+    @Test fun log2AndPowerOfTwoEnclose() {
+        val l = log2(afRange(8.0, 8.0))
+        assertTrue(l.min.toDouble() <= 3.0 && l.max.toDouble() >= 3.0)
+        val p = power2(afRange(3.0, 3.0))
+        assertTrue(p.min.toDouble() <= 8.0 && p.max.toDouble() >= 8.0)
+    }
 }

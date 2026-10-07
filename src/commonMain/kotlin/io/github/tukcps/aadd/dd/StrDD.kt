@@ -3,16 +3,7 @@
 package io.github.tukcps.aadd.dd
 
 import io.github.tukcps.aadd.DDBuilder
-import io.github.tukcps.aadd.values.StringValue
-
-/**
- * ## Howto extend DD:
- * - We need first to extend the sealed Interface ScalarValue _indirectly_ via e.g. StringValue.
- * - Then define a new class that extends this interface, e.g., Str that has a "value".
- */
-class Str(
-    val str: String = ""
-): StringValue
+import io.github.tukcps.aadd.values.Str
 
 /**
  * ## String DD
@@ -35,11 +26,7 @@ sealed class StrDD: DD<Str> {
     override fun isZero(): Boolean { TODO("Not yet implemented") }
     override fun isOne(): Boolean { TODO("Not yet implemented") }
 
-    override val infeasible get() = builder.Strings.Infeasible
-    override val empty get() = builder.Strings.Empty
-    override val one get() = builder.Strings.Empty
-    override val zero get() = builder.Strings.Empty
-    override val all get() = builder.Strings.Empty
+    override val namespace get() = builder.Strings
 
     abstract override fun toIteString(): String
     abstract override fun clone(): StrDD
@@ -115,7 +102,7 @@ sealed class StrDD: DD<Str> {
      * @return result of binary operation on this and g.
      */
     operator fun times(other: BDD): StrDD =
-        this.genericTimesBDD(other)
+        other.times(this).mustBeStrDD
 
     operator fun plus(other: StrDD): StrDD = this.apply(other) { a: Str, b: Str -> builder.leaf(a.str + b.str) }
     infix fun intersect(other: StrDD): StrDD =
@@ -128,5 +115,5 @@ sealed class StrDD: DD<Str> {
      * @return result of binary operation on this and g.
      */
     private fun apply(other: StrDD, op: (Str, Str) -> StrDD): StrDD =
-        this.applySplitGeneric(other, op)
+        this.applySplitGeneric(other, op).mustBeStrDD
 }

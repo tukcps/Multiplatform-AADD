@@ -9,11 +9,15 @@ import io.github.tukcps.aadd.Integer
 import io.github.tukcps.aadd.dd.BDD
 import io.github.tukcps.aadd.dd.IDD
 import io.github.tukcps.aadd.util.Assertions.assertEquals
+import io.github.tukcps.aadd.values.IntegerRange
 import io.github.tukcps.aadd.values.integer.*
 import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import io.github.tukcps.aadd.dd.*
+import testutil.ddTest
+import kotlin.test.assertFalse
 
 class IDDTests {
 
@@ -53,7 +57,6 @@ class IDDTests {
     }
 
     @Test
-    @Ignore
     fun testITE2() {
         DDBuilder {
             var a : IDD = integer(-1L..1)
@@ -229,5 +232,11 @@ class IDDTests {
             val f = e.plus(d)
             assertTrue(f.height() != 2)
         }
+    }
+
+    @Test
+    fun iddIsOne() = ddTest {
+        assertFalse(integer(0L..1L).isOne())
+        assertTrue(integer(1L).isOne())
     }
 }

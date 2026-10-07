@@ -2,6 +2,7 @@ package io.github.tukcps.aadd.values
 
 import io.github.tukcps.aadd.util.isNotEmpty
 import io.github.tukcps.aadd.values.bool.XBool
+import io.github.tukcps.aadd.values.bounds.*
 
 /**
  * ## NumberRange
@@ -21,7 +22,7 @@ import io.github.tukcps.aadd.values.bool.XBool
  * Arithmetic operations are intentionally not part of this interface.
  * @param B the bound type
  */
-interface NumberRange<B : Bound> : ClosedRange<B>, NumericValue {
+interface NumberRange<B : Bound> : ClosedRange<B> {
 
     /** Lower bound of this range. */
     val min: B
@@ -64,13 +65,21 @@ interface NumberRange<B : Bound> : ClosedRange<B>, NumericValue {
     fun isOne(): Boolean = min.isOne && max.isOne
 
     /**
+     * Internal function that implements [contains].
+     * Cannot be called contains because of override clash with [ClosedRange] method.
+     */
+    fun containsBound(b : Bound) = b >= min && b <= max
+
+    operator fun contains(value : Long) : Boolean = containsBound(LongBound.Finite(value))
+    operator fun contains(value : Int) : Boolean = contains(value.toLong())
+    operator fun contains(value : Double) : Boolean = containsBound(value.toDoubleBound() ?: return false)
+    /**
      * Returns whether this range contains the specified value.
      *
      * @param value the value to test
      * @return `true` iff the value is contained in this range
      */
-    override operator fun contains(value: B): Boolean =
-        isNotEmpty() && value >= min && value <= max
+    override operator fun contains(value: B): Boolean = containsBound(value)
 
     /**
      * Returns whether this range completely contains another range.

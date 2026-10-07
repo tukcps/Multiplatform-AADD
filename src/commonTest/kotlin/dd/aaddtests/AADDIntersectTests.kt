@@ -6,13 +6,11 @@ import io.github.tukcps.aadd.DDBuilder.RealMath.div
 import io.github.tukcps.aadd.DDBuilder.RealMath.times
 import io.github.tukcps.aadd.dd.AADD
 import io.github.tukcps.aadd.dd.DD
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
-import io.github.tukcps.aadd.values.real.aa.AffineForm
-import io.github.tukcps.aadd.values.real.aa.AffineForm.Companion.create
+import io.github.tukcps.aadd.values.AffineForm
+import io.github.tukcps.aadd.values.AffineForm.Companion.create
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
 import io.github.tukcps.aadd.values.real.ia.RealRange
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import kotlin.test.*
 
 class AADDIntersectTests {
 

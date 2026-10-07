@@ -2,8 +2,9 @@ package io.github.tukcps.aadd.values.real.aa
 
 import io.github.tukcps.aadd.DDBuilder.RealMath.multiply
 import io.github.tukcps.aadd.dd.AADD
-import io.github.tukcps.aadd.values.real.DoubleBound
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
+import io.github.tukcps.aadd.values.AffineForm
+import io.github.tukcps.aadd.values.bounds.DoubleBound
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
 
 operator fun AffineForm.unaryMinus() = negate(this)
 
@@ -37,5 +38,5 @@ operator fun DoubleBound.times(other: AffineForm): AffineForm = multiply(other, 
  * Division by zero returns infinity.
  */
 operator fun AffineForm.div(other: AffineForm): AADD = multiply(other.builder.leaf(this), invSplit(other))
-operator fun AffineForm.div(other: Double): AffineForm = multiply(this, 1 / other)
+operator fun AffineForm.div(other: Double): AffineForm = divide(this, other)
 operator fun Double.div(other: AffineForm): AADD = multiply(invSplit(other), this)

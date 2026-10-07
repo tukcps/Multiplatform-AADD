@@ -2,7 +2,7 @@ package values
 
 import io.github.tukcps.aadd.DDBuilder
 import io.github.tukcps.aadd.DDBuilder.RealMath.div
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
 import kotlin.test.*
 
 
@@ -66,7 +66,6 @@ class ConditionsTest {
         }
     }
 
-    @Ignore // TODO: fix this test, it is not working as expected
     @Test
     fun testITEWithDiv() {
         DDBuilder {

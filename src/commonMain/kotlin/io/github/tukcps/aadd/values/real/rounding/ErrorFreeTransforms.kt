@@ -1,7 +1,7 @@
 package io.github.tukcps.aadd.values.real.rounding
 
-import io.github.tukcps.aadd.values.real.DoubleBound
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
+import io.github.tukcps.aadd.values.bounds.DoubleBound
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
 
 /**
  * Error-free floating-point transformations according to

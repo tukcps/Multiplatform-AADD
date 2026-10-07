@@ -2,8 +2,7 @@ package io.github.tukcps.aadd.dd
 
 import io.github.tukcps.aadd.DDBuilder
 import io.github.tukcps.aadd.dd.IDD.Internal
-import io.github.tukcps.aadd.dd.IDD.Leaf
-import io.github.tukcps.aadd.values.integer.IntegerRange
+import io.github.tukcps.aadd.values.IntegerRange
 import kotlin.math.min
 
 /**
@@ -11,15 +10,11 @@ import kotlin.math.min
  * @param f operator to be applied on this IDD, returning the result. This remains unchanged.
  * @return result of operation.
  */
-fun IDD.apply(f: (IntegerRange) -> IntegerRange): IDD = when (this) {
-    is Leaf -> if (isInfeasible()) infeasible else builder.leaf(f(this.value))
-    is Internal -> builder.internal(index, T.apply(f), F.apply(f))
-}
+fun IDD.apply(f: (IntegerRange) -> IntegerRange): IDD =
+    applyUnaryGeneric(f).mustBeIDD
 
-fun IDD.applySplit(f: (DDBuilder, IntegerRange) -> IDD): IDD = when (this) {
-    is Leaf -> if (isInfeasible()) infeasible else f(builder, this.value)
-    is Internal -> builder.internal(index, T.applySplit(f), F.applySplit(f))
-}
+fun IDD.applySplit(f: (DDBuilder, IntegerRange) -> IDD): IDD =
+    applyUnarySplitGeneric { f(builder, it) }.mustBeIDD
 
 /**
  * Applies a function with two parameters on the IDD
@@ -28,13 +23,13 @@ fun IDD.applySplit(f: (DDBuilder, IntegerRange) -> IDD): IDD = when (this) {
  * @return result of binary operation on this and g.
  */
 internal fun IDD.applySplit(other: IDD, function: (IntegerRange, IntegerRange) -> IDD): IDD =
-    applySplitGeneric(other,function)
+    applySplitGeneric(other,function).mustBeIDD
 
 internal fun IDD.apply(other: IDD, function: (IntegerRange, IntegerRange) -> IntegerRange): IDD =
-    applyGeneric(other, function)
+    applyGeneric(other, function).mustBeIDD
 
 internal fun IDD.applyOther(other: Long, op: (IntegerRange, Long) -> IntegerRange): IDD =
-    applyDDOtherGeneric(other, op) { x: IntegerRange -> this.builder.leaf(x) }
+    applyDDOtherGeneric(other, op).mustBeIDD
 
 /**
  * Applies a multiplication of the IDD with a BDD
@@ -44,38 +39,8 @@ internal fun IDD.applyOther(other: Long, op: (IntegerRange, Long) -> IntegerRang
  * @param other parameter to be multiplied with this.
  * @return result of binary operation on this and g.
  */
-fun IDD.timesBDD(other: BDD): IDD {
-    val fT: IDD
-    val fF: IDD
-    val gT: BDD
-    val gF: BDD
-    // val idx: Int
+fun IDD.timesBDD(other: BDD): IDD
+    = other.times(this).mustBeIDD
 
-    // Check for the terminals of the BDD g. It ends iteration and applies operation.
-    if (isInfeasible() || other.isInfeasible()) return infeasible
-    return  when (other) {
-        builder.Bool.Empty   -> builder.Integers.Empty
-        builder.Bool.False   -> builder.leaf(IntegerRange(0))
-        builder.Bool.True    -> clone()
-        else -> {
-            val idx = min(index, other.index)
-            if (index <= other.index && this is Internal) {
-                fT = T
-                fF = F
-            } else {
-                fF = this
-                fT = fF
-            }
-            if (other.index <= index && other is BDD.Internal) {
-                gT = other.T
-                gF = other.F
-            } else {
-                gF = other
-                gT = gF
-            }
-            val Tr = fT.timesBDD(gT)
-            val Fr = fF.timesBDD(gF)
-            builder.internal(idx, Tr, Fr)
-        }
-    }
-}
+fun IDD.sqrt(): IDD = this.apply { io.github.tukcps.aadd.values.integer.sqrt(it) }
+fun IDD.inverseSqr(): IDD = this.applySplit { b, it -> io.github.tukcps.aadd.values.integer.inverseSqr(b, it) }

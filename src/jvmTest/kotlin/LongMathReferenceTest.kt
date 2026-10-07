@@ -1,7 +1,7 @@
 package org.sysmd.math
 
-import io.github.tukcps.aadd.values.integer.LongBound
-import io.github.tukcps.aadd.values.integer.LongMath
+import io.github.tukcps.aadd.values.bounds.LongBound
+import io.github.tukcps.aadd.values.bounds.LongMath
 import java.math.BigInteger
 import kotlin.random.Random
 import kotlin.test.Test

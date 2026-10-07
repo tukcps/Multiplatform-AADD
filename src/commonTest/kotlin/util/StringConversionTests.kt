@@ -1,17 +1,15 @@
 package org.sysmd.math
 
-import io.github.tukcps.aadd.util.internal.BINARY64
+import io.github.tukcps.aadd.util.internal.*
 import io.github.tukcps.aadd.util.internal.BINARY64.MANTISSA_MASK
 import io.github.tukcps.aadd.util.internal.BINARY64.MIN_NORMAL_EXPONENT
 import io.github.tukcps.aadd.util.internal.BINARY64.biasedExponent
 import io.github.tukcps.aadd.util.internal.BINARY64.exponent
 import io.github.tukcps.aadd.util.internal.BINARY64.mantissa
 import io.github.tukcps.aadd.util.internal.BINARY64.signBit
-import io.github.tukcps.aadd.util.internal.Decimal
-import io.github.tukcps.aadd.util.internal.PowersOf2
 import io.github.tukcps.aadd.util.toDoubleExact
-import io.github.tukcps.aadd.values.real.DoubleBound
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
+import io.github.tukcps.aadd.values.bounds.DoubleBound
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
 import io.github.tukcps.aadd.values.real.ia.RealRange
 import io.github.tukcps.aadd.values.real.ia.times
 import kotlin.test.*

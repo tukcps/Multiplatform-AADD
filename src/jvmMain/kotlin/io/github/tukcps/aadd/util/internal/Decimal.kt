@@ -1,6 +1,8 @@
 package io.github.tukcps.aadd.util.internal
 
-import java.math.*
+import java.math.BigDecimal
+import java.math.MathContext
+import java.math.RoundingMode
 
 /** Wrapper around the underlying digit storage type that exposes only required operations */
 internal actual class Decimal(val value : BigDecimal) : Comparable<Decimal>

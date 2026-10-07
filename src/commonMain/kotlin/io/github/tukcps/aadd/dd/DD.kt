@@ -1,9 +1,7 @@
 @file:Suppress("KotlinConstantConditions", "unused", "PropertyName")
 package io.github.tukcps.aadd.dd
 
-import io.github.tukcps.aadd.DDBuilder
-import io.github.tukcps.aadd.DDInternalError
-import io.github.tukcps.aadd.DDTypeCastError
+import io.github.tukcps.aadd.*
 import io.github.tukcps.aadd.values.ScalarValue
 import kotlin.math.max
 
@@ -23,7 +21,7 @@ import kotlin.math.max
  * - The index of leaves is Integer.MAXVALUE = LEAF_INDEX
  * - The index of other nodes grows from 0 (the root) with increasing height of the graph.
  */
-sealed interface DD<ValueType: ScalarValue> {
+sealed interface DD<out ValueType: ScalarValue> {
 
     /** Reference to the factory of all DD and AffineForm objects. */
     var builder: DDBuilder
@@ -37,7 +35,7 @@ sealed interface DD<ValueType: ScalarValue> {
     /**
      * A leaf of a decision diagram that has a value of type ValueType.
      */
-    sealed interface Leaf<ValueType : ScalarValue>: DD<ValueType> {
+    sealed interface Leaf<out ValueType : ScalarValue>: DD<ValueType> {
         val value: ValueType
     }
 
@@ -45,7 +43,7 @@ sealed interface DD<ValueType: ScalarValue> {
      * An internal node of a decision diagram that has two leaves.
      * The condition is accessed via index.
      */
-    sealed interface Internal<ValueType : ScalarValue>: DD<ValueType> {
+    sealed interface Internal<out ValueType : ScalarValue>: DD<ValueType> {
         val T: DD<ValueType>
         val F: DD<ValueType>
     }
@@ -74,31 +72,34 @@ sealed interface DD<ValueType: ScalarValue> {
     // Access to distinguished representations; might be singletons to be used.
     //
 
+    /** Accesses the builder namespace corresponding to this DD subtype */
+    val namespace : DDBuilder.Namespace<Leaf<ValueType>>
+
     /**
      * `infeasible` leaf; defined in the builder as a leaf that has contradictions in the path from root to it.
      * Hence, it can sometimes be simplified or removed from the DD.
       */
-    val infeasible: Leaf<ValueType>
+    val infeasible: Leaf<ValueType> get() = namespace.Infeasible
 
     /**
      * `empty` leaf; defined in the builder as a leaf that is feasible, but that has no valid value.
      */
-    val empty: Leaf<ValueType>
+    val empty: Leaf<ValueType> get() = namespace.Empty
 
     /**
      * `zero` leaf; defined in the builder as dedicated value for zero or false.
      */
-    val zero: Leaf<ValueType>
+    val zero: Leaf<ValueType> get() = namespace.Zero
 
     /**
      * `one` leaf; defined in the builder as a dedicated value for one or false.
      */
-    val one: Leaf<ValueType>
+    val one: Leaf<ValueType> get() = namespace.One
 
     /**
      * `all` leaf; defined in the builder as a dedicated value for a value that can take any value (from its type).
      */
-    val all: Leaf<ValueType>
+    val all: Leaf<ValueType> get() = namespace.All
 
     /** @return the number of leaves.  */
     fun numLeaves(): Int = when(this) {
@@ -160,32 +161,6 @@ sealed interface DD<ValueType: ScalarValue> {
         return this.run(block)
     }
 
-    fun structurallyEquals(other: DD<ValueType>): Boolean {
-        return when (this) {
-            is Leaf<ValueType> if other is Leaf<ValueType> -> {
-                (this.value == other.value) && (this.status == other.status)
-            }
-
-            !is Leaf<ValueType> if other !is Leaf<ValueType> -> (this is Internal<ValueType> && other is Internal<ValueType>)
-                    && (this.index == other.index)
-                    && (this.status == other.status)
-                    && this.T.structurallyEquals(other.T)
-                    && this.F.structurallyEquals(other.F)
-
-            else -> false
-        } //one argument is null
-    }
-
-    //fun containsSubDD(subDD: DD<ValueType>): Boolean {
-    //    return this.runDepthFirst { this.structurallyEquals(subDD) }
-    //}
-    fun containsSubDD(subDD: DD<ValueType>): Boolean {
-        return when (this) {
-            is Leaf -> subDD is Leaf && (this.value == subDD.value && this.status == subDD.status)
-            is Internal -> this.T.containsSubDD(subDD) || this.F.containsSubDD(subDD)
-        }
-    }
-
     companion object {
         internal const val LEAF_INDEX = Int.MAX_VALUE
     }
@@ -217,3 +192,4 @@ sealed interface DD<ValueType: ScalarValue> {
         }
     }
 }
+

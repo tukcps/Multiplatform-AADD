@@ -2,6 +2,7 @@ package io.github.tukcps.aadd.values.real.aa
 
 import io.github.tukcps.aadd.DDBuilder
 import io.github.tukcps.aadd.DDException
+import io.github.tukcps.aadd.values.AffineForm
 import kotlin.math.abs
 
 /**

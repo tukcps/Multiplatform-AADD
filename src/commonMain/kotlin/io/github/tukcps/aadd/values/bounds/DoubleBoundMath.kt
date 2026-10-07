@@ -1,10 +1,10 @@
-package io.github.tukcps.aadd.values.real
+package io.github.tukcps.aadd.values.bounds
 
-import io.github.tukcps.aadd.values.real.DoubleBound.*
-import io.github.tukcps.aadd.values.real.rounding.IEEE754RoundingMath
-import io.github.tukcps.aadd.values.real.rounding.Rounding
-import io.github.tukcps.aadd.values.real.rounding.RoundingMath
+import io.github.tukcps.aadd.values.bounds.DoubleBound.*
+import io.github.tukcps.aadd.values.real.rounding.*
+import io.github.tukcps.aadd.values.bounds.toDoubleBound
 import kotlin.math.absoluteValue
+import kotlin.math.pow
 
 /**
  * Primitive arithmetic on [DoubleBound].
@@ -18,7 +18,6 @@ import kotlin.math.absoluteValue
  * result return `null`.
  */
 object DoubleBoundMath {
-
     private val math: RoundingMath = IEEE754RoundingMath
 
     /**
@@ -36,7 +35,7 @@ object DoubleBoundMath {
             b === NegativeInfinity -> 1
             a === PositiveInfinity -> 1
             b === PositiveInfinity -> -1
-            else -> (a as Finite).value.compareTo((b as Finite).value)
+            else -> compareDoubles((a as Finite).value, (b as Finite).value)
         }
 
     /**
@@ -56,7 +55,7 @@ object DoubleBoundMath {
             a === NegativeInfinity && b === PositiveInfinity -> null
             a === PositiveInfinity || b === PositiveInfinity -> PositiveInfinity
             a === NegativeInfinity || b === NegativeInfinity -> NegativeInfinity
-            a is Finite && b is Finite -> Finite(math.add(a.value, b.value, rounding))
+            a is Finite && b is Finite -> directed(math.add(a.value, b.value, rounding), rounding)
             else -> null
         }
 
@@ -95,7 +94,7 @@ object DoubleBoundMath {
     ): DoubleBound? = when {
             (a.isZero && b.isInfinite) || (b.isZero && a.isInfinite) -> null
             a.isInfinite || b.isInfinite    -> if (sameSign(a, b)) PositiveInfinity else NegativeInfinity
-            else                            -> Finite(math.mul((a as Finite).value, (b as Finite).value, rounding))
+            else                            -> directed(math.mul((a as Finite).value, (b as Finite).value, rounding), rounding)
         }
 
     /**
@@ -112,8 +111,19 @@ object DoubleBoundMath {
                 else NegativeInfinity
             b.isInfinite -> Finite(0.0)
             else ->
-                Finite(math.div((a as Finite).value, (b as Finite).value, rounding))
+                directed(math.div((a as Finite).value, (b as Finite).value, rounding), rounding)
         }
+
+    /**
+     * Converts the result of a directed operation on finite operands into a bound.
+     * An overflow in the direction opposite to the rounding must not become infinite:
+     * a lower bound (DOWN) of a huge positive result is [Double.MAX_VALUE], not +∞.
+     */
+    private fun directed(value: Double, rounding: Rounding): DoubleBound? = when {
+        value == Double.POSITIVE_INFINITY && rounding == Rounding.DOWN -> Finite(Double.MAX_VALUE)
+        value == Double.NEGATIVE_INFINITY && rounding == Rounding.UP -> Finite(-Double.MAX_VALUE)
+        else -> value.toDoubleBound()
+    }
 
     private fun signBit(value: Double): Boolean =
         (value.toRawBits() and Long.MIN_VALUE) != 0L
@@ -155,30 +165,30 @@ object DoubleBoundMath {
         when (value) {
             NegativeInfinity -> NegativeInfinity
             PositiveInfinity -> PositiveInfinity
-            is Finite -> Finite(
-                math.sqrt(value.value, rounding)
-            )
+            is Finite -> math.sqrt(value.value, rounding).toDoubleBound()
+                ?: throw ArithmeticException("sqrt of $value is undefined")
         }
 
     fun exp(value: DoubleBound, rounding: Rounding): DoubleBound? =
         when (value) {
             NegativeInfinity -> Finite(0.0)
             PositiveInfinity -> PositiveInfinity
-            is Finite -> math.exp(value.value, rounding).toDoubleBound()
+            is Finite -> directed(math.exp(value.value, rounding), rounding)
         }
 
     fun ln(value: DoubleBound, rounding: Rounding): DoubleBound =
         when (value) {
             NegativeInfinity -> NegativeInfinity
             PositiveInfinity -> PositiveInfinity
-            is Finite -> Finite(math.ln(value.value, rounding))
+            is Finite -> math.ln(value.value, rounding).toDoubleBound()
+                ?: throw ArithmeticException("ln of $value is undefined")
         }
 
     fun pow(value: DoubleBound, exponent: Double, rounding: Rounding): DoubleBound? =
         when (value) {
-            NegativeInfinity -> NegativeInfinity
-            PositiveInfinity -> PositiveInfinity
-            is Finite -> math.pow(value.value, exponent, rounding).toDoubleBound()
+            // IEEE-754 pow is exact for infinite bases (e.g. (-∞)^2 = +∞, (+∞)^-1 = 0)
+            NegativeInfinity, PositiveInfinity -> value.toDouble().pow(exponent).toDoubleBound()
+            is Finite -> directed(math.pow(value.value, exponent, rounding), rounding)
         }
 
     /**

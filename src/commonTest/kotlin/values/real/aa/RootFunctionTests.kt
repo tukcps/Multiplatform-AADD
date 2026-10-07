@@ -1,13 +1,18 @@
 package values.real.aa
 
+import io.github.tukcps.aadd.values.real.ia.RealRange
+import io.github.tukcps.aadd.DDBuilder
 import io.github.tukcps.aadd.util.Assertions
-import io.github.tukcps.aadd.values.real.aa.AffineForm
+import io.github.tukcps.aadd.values.AffineForm
 import io.github.tukcps.aadd.values.real.aa.pow
 import io.github.tukcps.aadd.values.real.aa.root
 import testutil.ddTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
+import io.github.tukcps.aadd.values.real.aa.*
+import kotlin.test.*
 
 class RootFunctionTests {
     @Test
@@ -53,5 +58,16 @@ class RootFunctionTests {
         val y = root(x, 3.0)
         val z = pow(y, 3.0)
         Assertions.assertSafeInclusion(x, z, 100.0)
+    }
+
+    private val bugBuilder = DDBuilder()
+    private fun afRange(lo: Double, hi: Double) = AffineForm.range(bugBuilder, lo..hi)
+
+    @Test fun cubeRootOfNegativeValues() {
+        val r = cbrt(afRange(-8.0, 27.0))
+        assertTrue(r.min.toDouble() <= -2.0)
+        assertTrue(r.max.toDouble() >= 3.0)
+        val p = cbrt(afRange(8.0, 27.0))
+        assertTrue(p.min.toDouble() <= 2.0 && p.max.toDouble() >= 3.0)
     }
 }

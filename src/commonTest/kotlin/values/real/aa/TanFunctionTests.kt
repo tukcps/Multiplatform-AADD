@@ -1,6 +1,6 @@
 package values.real.aa
 
-import io.github.tukcps.aadd.values.real.aa.AffineForm
+import io.github.tukcps.aadd.values.AffineForm
 import io.github.tukcps.aadd.values.real.aa.minus
 import io.github.tukcps.aadd.values.real.aa.tan
 import testutil.ddTest

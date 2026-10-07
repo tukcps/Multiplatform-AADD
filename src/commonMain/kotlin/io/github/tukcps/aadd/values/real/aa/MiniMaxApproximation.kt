@@ -1,9 +1,8 @@
 package io.github.tukcps.aadd.values.real.aa
 
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
-import io.github.tukcps.aadd.values.real.rounding.FMA
-import io.github.tukcps.aadd.values.real.rounding.IEEE754RoundingMath
-import io.github.tukcps.aadd.values.real.rounding.Rounding
+import io.github.tukcps.aadd.values.AffineForm
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
+import io.github.tukcps.aadd.values.real.rounding.*
 import kotlin.math.ulp
 
 /**
@@ -36,9 +35,8 @@ internal object MinimaxApproximation : ApproximationScheme {
             Rounding.NEAREST
         )
 
-        val c = function.inverseDerivative(alpha, argument) // .coerceIn(a, b)
-        if (c == null || !c.isFinite()) return null
-        require(c in a..b)
+        val c = function.inverseDerivative(alpha, argument)
+        if (c == null || !c.isFinite() || c !in a..b) return null
 
         val fc = function.value(c, Rounding.NEAREST)
 
@@ -47,8 +45,13 @@ internal object MinimaxApproximation : ApproximationScheme {
 
         val delta = math.div(math.add(tangent, secant, Rounding.NEAREST), 2.0, Rounding.NEAREST)
         val noise = math.div(kotlin.math.abs(math.sub(tangent, secant, Rounding.UP)) + fc.ulp, 2.0, Rounding.UP)
-        return if (alpha.isFinite() || delta.isFinite() || noise.isFinite())
-            LinearApproximation(alpha = alpha, delta = delta, noise = noise)
+        // alpha, delta and the function values are computed with rounding to nearest; cover their error.
+        val magnitude = kotlin.math.abs(alpha) * maxOf(kotlin.math.abs(a), kotlin.math.abs(b)) +
+                maxOf(kotlin.math.abs(fa), kotlin.math.abs(fb), kotlin.math.abs(fc))
+        val slack = magnitude * 8.0 * 1.0.ulp
+        val safeNoise = noise + slack
+        return if (alpha.isFinite() && delta.isFinite() && safeNoise.isFinite())
+            LinearApproximation(alpha = alpha, delta = delta, noise = safeNoise)
         else
             null
     }

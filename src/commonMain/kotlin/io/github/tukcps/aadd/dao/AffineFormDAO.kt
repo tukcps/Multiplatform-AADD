@@ -1,7 +1,7 @@
 package io.github.tukcps.aadd.dao
 
-import io.github.tukcps.aadd.values.real.aa.AffineForm
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
+import io.github.tukcps.aadd.values.AffineForm
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
 import kotlinx.serialization.Serializable
 
 

@@ -1,10 +1,8 @@
 package io.github.tukcps.aadd.values.real.rounding
 
-import io.github.tukcps.aadd.values.real.DoubleBound
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
+import io.github.tukcps.aadd.values.bounds.*
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
 import io.github.tukcps.aadd.values.real.rounding.ErrorFreeTransforms.twoSum
-import io.github.tukcps.aadd.values.real.toDoubleBound
-import io.github.tukcps.aadd.values.real.unaryMinus
 import kotlin.math.*
 
 /**
@@ -40,12 +38,14 @@ object IEEE754RoundingMath : RoundingMath {
 
     override fun sqrt(x: Double, rounding: Rounding): Double {
         val y = sqrt(x)
+        if (rounding == Rounding.NEAREST || !y.isFinite() || y == 0.0) return y
+        // Sign of the exact residual y*y - x (exact via error-free product).
+        val p = ErrorFreeTransforms.twoProd(y, y)
+        val residual = (p.value - x) + p.error
         return when (rounding) {
+            Rounding.UP, Rounding.AWAY -> if (residual < 0.0) y.nextUp() else y
+            Rounding.DOWN, Rounding.TO_ZERO -> if (residual > 0.0) y.nextDown() else y
             Rounding.NEAREST -> y
-            Rounding.UP      -> if (y * y >= x) y else y.nextUp()
-            Rounding.DOWN    -> if (y * y <= x) y else y.nextDown()
-            Rounding.TO_ZERO -> if (y >= 0) { if (y * y <= x) y else y.nextDown() } else y
-            Rounding.AWAY    -> if (y * y >= x) y else y.nextUp()
         }
     }
 
@@ -86,13 +86,18 @@ object IEEE754RoundingMath : RoundingMath {
     override fun midpoint(a: DoubleBound, b: DoubleBound, rounding: Rounding): DoubleBound =
         round(midpoint(a,b), rounding).toDoubleBound()!!
 
-    override fun midpoint(a: DoubleBound, b: DoubleBound): Rounded {
-        val s = twoSum(a.finiteValue, b.finiteValue)
-        return Rounded(value = s.value * 0.5, error = s.error * 0.5)
+    override fun midpoint(a: DoubleBound, b: DoubleBound): Rounded = when {
+        a.isInfinite && b.isInfinite && a != b -> Rounded(0.0, 0.0)
+        a.isInfinite -> Rounded(a.toDouble(), 0.0)
+        b.isInfinite -> Rounded(b.toDouble(), 0.0)
+        else -> midpoint(a.finiteValue, b.finiteValue)
     }
 
     override fun midpoint(a: Double, b: Double): Rounded {
         val s = twoSum(a, b)
+        // a + b overflowed: halve first (exact for operands this large).
+        if (!s.value.isFinite() && a.isFinite() && b.isFinite())
+            return Rounded(a * 0.5 + b * 0.5, 0.0)
         return Rounded(value = s.value * 0.5, error = s.error * 0.5)
     }
 

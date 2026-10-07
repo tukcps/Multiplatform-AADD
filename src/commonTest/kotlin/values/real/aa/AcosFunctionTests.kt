@@ -1,11 +1,17 @@
 package values.real.aa
 
 import io.github.tukcps.aadd.util.Assertions.assertSafeInclusion
-import io.github.tukcps.aadd.values.real.aa.*
+import io.github.tukcps.aadd.values.AffineForm
+import io.github.tukcps.aadd.values.real.aa.AcosFunction
+import io.github.tukcps.aadd.values.real.aa.linearize
 import io.github.tukcps.aadd.values.real.ia.acos
 import testutil.ddTest
 import kotlin.math.PI
-import kotlin.test.*
+import kotlin.test.Test
+import kotlin.test.assertTrue
+import io.github.tukcps.aadd.values.real.aa.*
+import io.github.tukcps.aadd.values.real.ia.RealRange
+import kotlin.test.assertEquals
 
 class AcosFunctionTests {
     @Test
@@ -61,5 +67,11 @@ class AcosFunctionTests {
     fun acosLinearizationNegative() = ddTest {
         val x = AffineForm.range(this, -0.8..-0.2)
         assertTrue(AcosFunction.linearize(x)!!.noise > 0.0)
+    }
+
+    @Test
+    fun curvatureSigns() {
+        assertEquals(Curvature.CONVEX, AcosFunction.curvature(RealRange(-0.9, -0.1)))
+        assertEquals(Curvature.CONCAVE, AcosFunction.curvature(RealRange(0.1, 0.9)))
     }
 }

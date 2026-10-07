@@ -1,7 +1,10 @@
-package io.github.tukcps.aadd.values.integer
+package io.github.tukcps.aadd.values.bounds
 
-import io.github.tukcps.aadd.values.Bound
-import io.github.tukcps.aadd.values.real.DoubleBound
+import io.github.tukcps.aadd.util.toDouble
+import io.github.tukcps.aadd.util.toDoubleExact
+import io.github.tukcps.aadd.values.IntegerRange
+import io.github.tukcps.aadd.values.real.ia.RealRange
+import io.github.tukcps.aadd.values.real.rounding.Rounding
 import kotlin.jvm.JvmInline
 import kotlin.math.sign
 
@@ -13,7 +16,7 @@ import kotlin.math.sign
  *
  * Invalid mathematical results are not represented as bounds. If an
  * operation has no valid result, the corresponding range is represented
- * by [IntegerRange.Empty].
+ * by [io.github.tukcps.aadd.values.IntegerRange.Empty].
  *
  * Note: Implemented as interface + value type for the general case of a finite value.
  * No object allocation hence for finite values.
@@ -48,16 +51,26 @@ sealed interface LongBound : Bound {
      */
     @JvmInline
     value class Finite(val value: Long) : LongBound
+    {
+        override fun toString(): String = value.toString()
+    }
 
     /**
      * Positive infinity.
      */
     data object PositiveInfinity : LongBound
+    {
+        override fun toString(): String = "*"
+    }
 
     /**
      * Negative infinity.
      */
     data object NegativeInfinity : LongBound
+    {
+        override fun toString(): String = "-*"
+    }
+
     override val isFinite: Boolean
         get() = this is Finite
     override val isInfinite: Boolean
@@ -81,46 +94,28 @@ sealed interface LongBound : Bound {
 	    PositiveInfinity -> +1
     }
 
-    /**
-     * Compares two bounds on the extended integer number line.
-     *
-     * Only bounds of the same numeric domain can be compared.
-     *
-     * @param other bound to compare with
-     * @return negative, zero, or positive according to ordering
-     */
-    override operator fun compareTo(other: Bound): Int {
-        require(other is LongBound) { "Cannot compare LongBound with ${other::class.simpleName}" }
-        return LongMath.compare(this, other)
-    }
-
-    infix operator fun compareTo(other: Long): Int =
-        LongMath.compare(this, Finite(other))
-
-    infix operator fun compareTo(other: Int): Int =
-        LongMath.compare(this, Finite(other.toLong()))
-
-    infix operator fun Long.compareTo(other: LongBound): Int =
-        LongMath.compare(Finite(this), other)
-
     infix fun eq(other: Long): Boolean =
         LongMath.compare(this, Finite(other)) == 0
 
     infix fun Long.eq(other: LongBound): Boolean =
         LongMath.compare(Finite(this), other) == 0
 
-    fun toDoubleBound(): DoubleBound = when {
-        this.isFinite -> DoubleBound.Finite(this.finiteValue.toDouble())
-        this.isNegativeInfinity -> DoubleBound.NegativeInfinity
-        this.isPositiveInfinity -> DoubleBound.PositiveInfinity
-        else -> throw IllegalStateException("Cannot convert $this to DoubleBound")
+    fun toDoubleBound(r : Rounding): DoubleBound = when(this) {
+        is Finite -> DoubleBound.Finite(this.value.toDouble(r))
+        NegativeInfinity -> DoubleBound.NegativeInfinity
+        PositiveInfinity -> DoubleBound.PositiveInfinity
     }
 
-    fun toDouble(): Double = when {
-        this.isFinite -> this.finiteValue.toDouble()
-        this.isNegativeInfinity -> Double.NEGATIVE_INFINITY
-        this.isPositiveInfinity -> Double.POSITIVE_INFINITY
-        else -> throw IllegalStateException("Cannot convert $this to Double")
+    fun toDouble(r : Rounding): Double = when(this) {
+        is Finite -> this.value.toDouble(r)
+        NegativeInfinity -> Double.NEGATIVE_INFINITY
+        PositiveInfinity -> Double.POSITIVE_INFINITY
+    }
+
+    fun toDoubleExact() : RealRange = when(this) {
+        is Finite -> value.toDoubleExact()
+        NegativeInfinity -> RealRange(DoubleBound.NegativeInfinity)
+        PositiveInfinity -> RealRange(DoubleBound.PositiveInfinity)
     }
 
     /** Narrows this bound to an integer.
@@ -130,6 +125,12 @@ sealed interface LongBound : Bound {
         is Finite if value in Int.MIN_VALUE.toLong() .. Int.MAX_VALUE.toLong() -> value.toInt()
         else -> null
     }
+
+    /** Compact [IntegerRange] constructor.
+     * Not in LongBoundOperators to explicitly shadow the default implementation via [Comparable].
+     */
+    operator fun rangeTo(max : LongBound) = IntegerRange(this, max)
+    operator fun rangeUntil(max : LongBound) = rangeTo(max - 1L)
 
     /**
      * Returns a textual representation.
@@ -142,10 +143,5 @@ sealed interface LongBound : Bound {
      * -∞       -> "-*"
      * ```
      */
-    fun asString(): String =
-        when (this) {
-            is Finite -> value.toString()
-            PositiveInfinity -> "*"
-            NegativeInfinity -> "-*"
-        }
+    abstract override fun toString(): String
 }

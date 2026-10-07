@@ -1,10 +1,11 @@
 package values.real.ia
 
+import io.github.tukcps.aadd.util.Assertions.assertSafeInclusion
 import io.github.tukcps.aadd.values.real.ia.RealRange
 import io.github.tukcps.aadd.values.real.ia.sin
-import io.github.tukcps.aadd.util.Assertions.assertSafeInclusion
 import testutil.ddTest
-import kotlin.math.*
+import kotlin.math.PI
+import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertTrue
 

@@ -1,6 +1,6 @@
 package io.github.tukcps.aadd.values.real.ia
 
-import io.github.tukcps.aadd.values.real.DoubleBoundMath
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath
 
 /**
  * Returns the additive inverse of this range.
@@ -28,7 +28,10 @@ operator fun RealRange.plus(other: RealRange): RealRange =
     add(this, other)
 
 operator fun RealRange.plus(other: Double): RealRange =
-    add(this, RealRange(other, other))
+    add(this, RealRange(other))
+
+operator fun Double.plus(other : RealRange): RealRange =
+    add(RealRange(this), other)
 
 /**
  * Returns the difference of two real ranges.
@@ -36,7 +39,13 @@ operator fun RealRange.plus(other: Double): RealRange =
 operator fun RealRange.minus(other: RealRange): RealRange =
     subtract(this, other)
 
-/**
+operator fun RealRange.minus(other : Double) : RealRange =
+    subtract(this, RealRange(other))
+
+operator fun Double.minus(other : RealRange) : RealRange =
+    subtract(RealRange(this), other)
+
+/**Permit comparing bounds to primitive values
  * Mathematical functions on [RealRange].
  *
  * Operations follow set semantics:
@@ -52,9 +61,17 @@ operator fun RealRange.times(other: RealRange): RealRange =
 operator fun RealRange.times(other: Double): RealRange =
     multiply(this, RealRange(other, other))
 
+operator fun Double.times(other : RealRange): RealRange =
+    multiply(RealRange(this), other)
+
 /**
  * Returns the quotient of two real ranges.
  */
 operator fun RealRange.div(other: RealRange): RealRange =
     divide(this, other)
 
+operator fun RealRange.div(other: Double): RealRange =
+    divide(this, RealRange(other, other))
+
+operator fun Double.div(other : RealRange): RealRange =
+    divide(RealRange(this), other)

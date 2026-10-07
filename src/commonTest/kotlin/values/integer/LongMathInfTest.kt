@@ -1,10 +1,8 @@
 package values.integer
 
-import io.github.tukcps.aadd.values.integer.LongBound
-import io.github.tukcps.aadd.values.integer.LongMath
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
+import io.github.tukcps.aadd.values.bounds.LongBound
+import io.github.tukcps.aadd.values.bounds.LongMath
+import kotlin.test.*
 
 class LongMathInfTest {
 

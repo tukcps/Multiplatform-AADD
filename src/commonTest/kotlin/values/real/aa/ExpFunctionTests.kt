@@ -1,16 +1,14 @@
 package values.real.aa
 
-import io.github.tukcps.aadd.util.Assertions.assertSafeInclusion
-import io.github.tukcps.aadd.values.real.DoubleBound
-import io.github.tukcps.aadd.values.real.ia.RealRange
-import io.github.tukcps.aadd.values.real.aa.AffineForm
-import io.github.tukcps.aadd.values.real.aa.exp
 import io.github.tukcps.aadd.util.Assertions.assertEquals
+import io.github.tukcps.aadd.util.Assertions.assertSafeInclusion
+import io.github.tukcps.aadd.values.AffineForm
+import io.github.tukcps.aadd.values.bounds.DoubleBound
+import io.github.tukcps.aadd.values.real.aa.exp
+import io.github.tukcps.aadd.values.real.ia.RealRange
 import testutil.ddTest
 import kotlin.math.exp
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import kotlin.test.*
 
 
 class ExpFunctionTests {

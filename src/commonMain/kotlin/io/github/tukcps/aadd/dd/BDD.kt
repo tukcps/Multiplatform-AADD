@@ -3,12 +3,11 @@ package io.github.tukcps.aadd.dd
 
 import io.github.tukcps.aadd.DDBuilder
 import io.github.tukcps.aadd.DDBuilder.BoolMath.and
-import io.github.tukcps.aadd.DDBuilder.BoolMath.not
-import io.github.tukcps.aadd.DDBuilder.BoolMath.or
-import io.github.tukcps.aadd.DDBuilder.IntMath.plus
-import io.github.tukcps.aadd.DDBuilder.RealMath.plus
+import io.github.tukcps.aadd.DDBuilder.IntMath.times
 import io.github.tukcps.aadd.DDInternalError
 import io.github.tukcps.aadd.dd.DD.Companion.LEAF_INDEX
+import io.github.tukcps.aadd.values.*
+import io.github.tukcps.aadd.values.XBoolImpl.*
 import io.github.tukcps.aadd.values.bool.XBool
 
 /**
@@ -29,15 +28,12 @@ import io.github.tukcps.aadd.values.bool.XBool
  * As BDD is sealed, a BDD is either a Leaf or an Internal node.
  * @author Christoph Grimm, Carna Zivkovic
  */
-sealed class BDD: DD<XBool>, XBool {
+sealed class BDD: DD<XBoolImpl>, XBool {
 
-    override val infeasible: Leaf get() = builder.Bool.Infeasible
-    override val empty: Leaf get() = builder.Bool.Empty
-    override val one: Leaf get() = builder.Bool.True
-    override val zero: Leaf get() = builder.Bool.False
-    override val all: Leaf get() = builder.Bool.All
-    override fun isZero() = value == zero
-    override fun isOne() = value == one
+    override val namespace get() = builder.Bool
+
+    override fun isZero() = this == zero
+    override fun isOne() = this == one
 
     /**
      * Internal node of a BDD.
@@ -53,9 +49,9 @@ sealed class BDD: DD<XBool>, XBool {
         override val T: BDD,
         override val F: BDD,
         override val status: DD.Status = DD.Status.NotSolved
-    ) : BDD(), DD.Internal<XBool>
+    ) : BDD(), DD.Internal<XBoolImpl>
     {
-        override val value: XBool = XBool.All
+        override val value = XBool.All
 
         /** Clone provides a deep copy of a BDD;
          * reduces, and leaves remain references of ONE and ZERO. */
@@ -74,9 +70,9 @@ sealed class BDD: DD<XBool>, XBool {
      */
     class Leaf(
         override var builder: DDBuilder,
-        override val value: XBool,
+        override val value: XBoolImpl,
         override var status: DD.Status = DD.Status.NotSolved
-    ) : BDD(), DD.Leaf<XBool> {
+    ) : BDD(), DD.Leaf<XBoolImpl> {
         constructor(builder: DDBuilder, value: Boolean, status: DD.Status = DD.Status.NotSolved) :
                 this(builder, if (value) XBool.True else XBool.False, status)
 
@@ -144,7 +140,7 @@ sealed class BDD: DD<XBool>, XBool {
             other is Boolean -> this is Leaf && this.value == XBool.True
             other is BDD -> when (this) {
                 is Leaf -> false // other === this  is always false because of (other === this) above
-                is Internal -> other is Internal && (T == other.T) && (F == other.F)  // OK iff ROBDD!!
+                is Internal -> other is Internal && index == other.index && (T == other.T) && (F == other.F)  // OK iff ROBDD!!
             }
             other is XBool -> other == this
             else -> false
@@ -156,8 +152,45 @@ sealed class BDD: DD<XBool>, XBool {
      * iff two BDD are likely equal.
      */
     override fun hashCode(): Int = when(this) {
-        is Internal -> T.hashCode() + F.hashCode()
+        is Internal -> 31 * (31 * index + T.hashCode()) + F.hashCode()
         is Leaf -> value.hashCode()
+    }
+
+    /** Multiplies a value with this BDD
+     * i.e. selects Zero if this condition is true, and the given value otherwise
+     *
+     * For arithmetic types, that is equivalent to multiplying with 0 or 1 depending on the condition value.
+     * For other BDDs, that is equivalent to logical and.
+     */
+    @Suppress("UNCHECKED_CAST")
+    operator fun<T : ScalarValue> times(other : DD<T>) : DD<T> = mapLeavesShortcut(other, other.namespace) { l, r ->
+        when(l.value) {
+            True -> r
+            False -> r.zero
+            Empty -> r.empty
+            All -> when(r) {
+                is BDD -> builder.Bool.All.and(r)
+                is IDD -> (builder.integer(0L..1L) * r)
+                is AADD -> r.apply { // {0,1} * r, i.e. need to ensure 0 is in r
+                    when {
+                        it.isEmpty() || 0.0 in it -> it
+                        else -> it.join(AffineForm.scalar(builder, 0.0))
+                    }
+                }
+                is StrDD -> r // r.zero is Empty so this is `r ∪ empty` which should be `r`
+            } as DD<T>
+        }
+    }
+
+    fun<T : ScalarValue> iteGeneric(tDD : DD<T>, eDD : DD<T>) : DD<T> = mapLeavesShortcutNAry(
+        listOf(tDD, eDD), tDD.namespace, lazy = true
+    ) { c, (t,e) ->
+        when(c.value) {
+            True -> t
+            False -> e
+            All -> t join e
+            Empty -> tDD.namespace.Empty
+        }
     }
 
     /**
@@ -165,46 +198,26 @@ sealed class BDD: DD<XBool>, XBool {
      * Note that the condition itself that is this BDD, is also a BDD.
      * The parameters are not changed.
      */
-    fun ite(t: BDD, e: BDD): BDD = when {
-        this === builder.Bool.Empty -> builder.Bool.Empty
-        this === builder.Bool.True -> t
-        this === builder.Bool.False -> e
-        else -> (this and t) or (this.not() and e)
-    }
+    fun ite(t: BDD, e: BDD): BDD = iteGeneric(t, e).mustBeBDD
 
     /**
      * The ITE function merges two AADD by an if-then-else-function.
      * Note that the condition itself that is this BDD, is also a BDD.
      * The parameters are not changed.
      */
-    fun ite(t: AADD, e: AADD): AADD = when {
-        this === empty -> builder.Reals.Infeasible
-        this === one   -> t.clone()
-        this === zero  -> e.clone()
-        else -> t.timesBDD(this) + e.timesBDD(this.not())
-    }
+    fun ite(t: AADD, e: AADD): AADD = iteGeneric(t, e).mustBeAADD
 
     /**
      * The ITE function merges two AADD by an if-then-else-function.
      * Note that the condition itself that is this BDD, is also a BDD.
      * The parameters are not changed.
      */
-    fun ite(t: IDD, e: IDD): IDD = when {
-        this === builder.Bool.Empty -> builder.Integers.Infeasible
-        this === builder.Bool.True -> t.clone()
-        this === builder.Bool.False -> e.clone()
-        else -> t.timesBDD(this) + e.timesBDD(this.not())
-    }
+    fun ite(t: IDD, e: IDD): IDD = iteGeneric(t, e).mustBeIDD
 
     /**
      * ITE for StrDD
      */
-    fun ite(t: StrDD, e: StrDD): StrDD = when {
-        this === builder.Bool.Empty -> builder.Strings.Infeasible
-        this === builder.Bool.True -> t.clone()
-        this === builder.Bool.False -> e.clone()
-        else -> (t * this) + (e * this.not())
-    }
+    fun ite(t: StrDD, e: StrDD): StrDD = iteGeneric(t, e).mustBeStrDD
 
     /** Returns the number of leaves that hold the value true (SAT). */
     fun numTrue(): Int = when(this) {

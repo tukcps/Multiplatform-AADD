@@ -6,7 +6,10 @@ internal object BINARY64 {
     const val MANTISSA_WIDTH = 52
     const val EXPONENT_WIDTH = 11
 
-    const val MANTISSA_MASK = (1L shl MANTISSA_WIDTH) - 1L
+    /** Implicit leading 1-bit of a normal double's mantissa */
+    const val LEADING_ONE = (1L shl MANTISSA_WIDTH)
+
+    const val MANTISSA_MASK = LEADING_ONE - 1L
     const val EXPONENT_MASK = ((1L shl EXPONENT_WIDTH) - 1L) shl MANTISSA_WIDTH
     const val SIGN_MASK = 1L shl (MANTISSA_WIDTH + EXPONENT_WIDTH)
 
@@ -30,6 +33,10 @@ internal object BINARY64 {
 
     /** Value added to exponents s.t. they can be stored as unsigned */
     const val EXPONENT_BIAS = 1023
+
+    /** The maximum integer that can be represented exactly as a double */
+    const val MAX_EXACT_INTEGER = MANTISSA_MASK or LEADING_ONE
+    const val MIN_EXACT_INTEGER = -MAX_EXACT_INTEGER
 
     /** Constructs a normal double directly from field values
      * @param sign Value of the sign bit (i.e. true = negative, false = positive)

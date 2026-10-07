@@ -1,15 +1,19 @@
 package values.real.aa
 
+import io.github.tukcps.aadd.DDBuilder
+import io.github.tukcps.aadd.util.Assertions.assertEquals
 import io.github.tukcps.aadd.util.Assertions.assertSafeInclusion
-import io.github.tukcps.aadd.values.real.DoubleBound
-import io.github.tukcps.aadd.values.real.aa.AffineForm
+import io.github.tukcps.aadd.values.AffineForm
+import io.github.tukcps.aadd.values.bounds.DoubleBound
 import io.github.tukcps.aadd.values.real.aa.affine
 import io.github.tukcps.aadd.values.real.ia.RealRange
 import io.github.tukcps.aadd.values.real.ia.affine
-import io.github.tukcps.aadd.util.Assertions.assertEquals
 import testutil.ddTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
+import io.github.tukcps.aadd.values.real.aa.*
+import kotlin.test.*
 
 class AffineFunctionTests {
     @Test
@@ -88,5 +92,15 @@ class AffineFunctionTests {
         val x = AffineForm.scalar(this, Double.MAX_VALUE)
         val y = affine(x, RealRange(DoubleBound.PositiveInfinity, DoubleBound.PositiveInfinity), 2.0, 0.0, 0.0)
         assertEquals(DoubleBound.PositiveInfinity, y.max)
+    }
+
+    private val bugBuilder = DDBuilder()
+    private fun afRange(lo: Double, hi: Double) = AffineForm.range(bugBuilder, lo..hi)
+
+    @Test fun affineWithNegativeAlphaRoundsOutward() {
+        val r = affine(afRange(1.0, 3.0), -0.1, 0.0, 0.0)
+        // exact value of 3 * (-0.1) is -0.3000000000000000166...; -0.3 (double) is above it
+        assertTrue(r.min.toDouble() <= -0.30000000000000004, "lower bound ${r.min}")
+        assertTrue(r.max.toDouble() >= -0.1)
     }
 }

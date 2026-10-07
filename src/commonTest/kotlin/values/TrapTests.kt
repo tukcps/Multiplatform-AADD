@@ -8,8 +8,8 @@ import io.github.tukcps.aadd.DDBuilder.RealMath.plus
 import io.github.tukcps.aadd.DDBuilder.RealMath.times
 import io.github.tukcps.aadd.Real
 import io.github.tukcps.aadd.dd.AADD
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
-import io.github.tukcps.aadd.values.real.aa.AffineForm
+import io.github.tukcps.aadd.values.AffineForm
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
 import io.github.tukcps.aadd.values.real.aa.times
 import io.github.tukcps.aadd.values.real.ia.RealRange
 import testutil.ddTest

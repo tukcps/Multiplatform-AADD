@@ -1,15 +1,12 @@
 package io.github.tukcps.aadd.values.real.aa
 
-import io.github.tukcps.aadd.values.real.DoubleBound
-import io.github.tukcps.aadd.values.real.aa.AffineForm.Companion.math
+import io.github.tukcps.aadd.values.AffineForm
+import io.github.tukcps.aadd.values.AffineForm.Companion.math
+import io.github.tukcps.aadd.values.bounds.DoubleBound
 import io.github.tukcps.aadd.values.real.ia.RealRange
 import io.github.tukcps.aadd.values.real.ia.asin
 import io.github.tukcps.aadd.values.real.rounding.Rounding
-import kotlin.math.PI
-import kotlin.math.max
-import kotlin.math.sqrt
-import kotlin.math.pow
-import kotlin.math.abs
+import kotlin.math.*
 
 /**
  * Arc sine function.
@@ -28,8 +25,8 @@ internal object AsinFunction : UnaryFunction {
             MinimaxApproximation
 
     override fun curvature(x: RealRange) = when {
-        x.max <= DoubleBound.Finite(0.0) -> Curvature.CONVEX
-        x.min >= DoubleBound.Finite(0.0) -> Curvature.CONCAVE
+        x.max <= DoubleBound.Finite(0.0) -> Curvature.CONCAVE
+        x.min >= DoubleBound.Finite(0.0) -> Curvature.CONVEX
         else         -> Curvature.MIXED
     }
 

@@ -1,7 +1,10 @@
 package io.github.tukcps.aadd.dd
 
-import io.github.tukcps.aadd.*
+import io.github.tukcps.aadd.Integer
+import io.github.tukcps.aadd.NumericApi
+import io.github.tukcps.aadd.values.IntegerRange
 import io.github.tukcps.aadd.values.NumberRange
+import io.github.tukcps.aadd.values.bounds.LongBound
 import io.github.tukcps.aadd.values.integer.*
 
 
@@ -20,7 +23,7 @@ interface IDDMath: NumericApi<Integer, IntegerRange, Long> {
     operator fun IDD.minus(other: NumberRange<LongBound>) = this.apply(builder.leaf(other), ::subtract)
     override operator fun IDD.minus(other: Long): IDD = subtract(this, other)
 
-    override operator fun IDD.times(other: IDD): IDD = this.apply(builder.leaf(other), ::multiply)
+    override operator fun IDD.times(other: IDD): IDD = this.apply(other, ::multiply)
     operator fun IDD.times(other: NumberRange<LongBound>) = this.apply(builder.leaf(other), ::multiply)
     override operator fun IDD.times(other: Long): IDD = this.apply(builder.leaf(other), ::multiply)
 
@@ -44,6 +47,7 @@ interface IDDMath: NumericApi<Integer, IntegerRange, Long> {
     override fun inv(a: Integer): Integer = a.apply(::inv)
     override fun exp(value: IDD): IDD = value.apply(::exp)
     override fun sqr(value: IDD): IDD = value.apply(::sqr)
+    override fun inverseSqr(value: IDD): IDD = value.applySplit(::inverseSqr)
     override fun sqrt(value: IDD): IDD = value.applySplit(::sqrt)
     override fun ln(value: IDD): IDD = value.apply(::ln)
     override fun log(value: Integer, base: Integer): Integer = value.apply(base, ::log)

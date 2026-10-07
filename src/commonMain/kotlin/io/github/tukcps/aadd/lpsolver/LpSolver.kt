@@ -1,6 +1,6 @@
 package io.github.tukcps.aadd.lpsolver
 import io.github.tukcps.aadd.lpsolver.LpConstraintSign.*
-import io.github.tukcps.aadd.lpsolver.LpFunctionOptimization.*
+import io.github.tukcps.aadd.lpsolver.LpFunctionOptimization.MAXIMIZE
 import io.github.tukcps.aadd.lpsolver.Verdict.*
 import kotlin.math.abs
 

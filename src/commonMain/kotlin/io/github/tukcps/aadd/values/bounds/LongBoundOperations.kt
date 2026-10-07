@@ -1,6 +1,7 @@
-package io.github.tukcps.aadd.values.integer
+package io.github.tukcps.aadd.values.bounds
 
-import io.github.tukcps.aadd.values.integer.LongBound.Finite
+import io.github.tukcps.aadd.values.IntegerRange
+import io.github.tukcps.aadd.values.bounds.LongBound.Finite
 
 /**
  * Returns the absolute value of a long bound.
@@ -160,3 +161,9 @@ fun minOf(vararg bounds: LongBound): LongBound =
  */
 fun maxOf(vararg bounds: LongBound): LongBound =
     bounds.reduce(LongMath::max)
+
+operator fun LongBound.rangeTo(max : Long) = IntegerRange(this, Finite(max))
+operator fun Long.rangeTo(max : LongBound) = IntegerRange(Finite(this), max)
+
+operator fun LongBound.rangeUntil(max : Long) = rangeUntil(Finite(max)) // subtraction might underflow
+operator fun Long.rangeUntil(max : LongBound) = IntegerRange(Finite(this), max - 1)

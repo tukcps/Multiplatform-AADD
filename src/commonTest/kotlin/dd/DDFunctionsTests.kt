@@ -77,7 +77,9 @@ class DDFunctionsTests {
         val sq = sqr(x)
         assertSafeInclusion(0.0 .. 9.0, sq as AADD, 1e-10)
         val sqrtSq = sqrt(sq)
-        assertSafeInclusion(-3.0 .. 3.0, sqrtSq as AADD, 1e-10)
+        assertSafeInclusion(0.0 .. 3.0, sqrtSq as AADD, 1e-10)
+        val invSqrSq = inverseSqr(sq)
+        assertSafeInclusion(-3.0 .. 3.0, invSqrSq as AADD, 1e-10)
     }
 
     @Test

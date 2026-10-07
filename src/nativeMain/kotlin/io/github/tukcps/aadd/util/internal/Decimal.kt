@@ -1,7 +1,7 @@
 package io.github.tukcps.aadd.util.internal
 
-import io.github.tukcps.aadd.values.integer.LongBound
-import io.github.tukcps.aadd.values.integer.plus
+import io.github.tukcps.aadd.values.bounds.LongBound
+import io.github.tukcps.aadd.values.bounds.plus
 import kotlin.experimental.ExperimentalNativeApi
 
 private val Int.isOdd get() = (this and 1) == 1

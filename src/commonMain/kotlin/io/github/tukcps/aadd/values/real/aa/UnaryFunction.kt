@@ -1,5 +1,6 @@
 package io.github.tukcps.aadd.values.real.aa
 
+import io.github.tukcps.aadd.values.AffineForm
 import io.github.tukcps.aadd.values.real.ia.RealRange
 import io.github.tukcps.aadd.values.real.rounding.Rounding
 

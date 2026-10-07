@@ -1,7 +1,8 @@
 package io.github.tukcps.aadd.values.real.aa
 
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
-import io.github.tukcps.aadd.values.real.aa.AffineForm.Companion.math
+import io.github.tukcps.aadd.values.AffineForm
+import io.github.tukcps.aadd.values.AffineForm.Companion.math
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
 import io.github.tukcps.aadd.values.real.ia.RealRange
 import io.github.tukcps.aadd.values.real.ia.cos
 import io.github.tukcps.aadd.values.real.rounding.Rounding

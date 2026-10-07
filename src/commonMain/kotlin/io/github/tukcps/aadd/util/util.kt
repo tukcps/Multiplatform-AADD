@@ -1,11 +1,8 @@
 package io.github.tukcps.aadd.util
 
+import io.github.tukcps.aadd.values.bounds.toDoubleBound
 import io.github.tukcps.aadd.values.real.ia.RealRange
-import io.github.tukcps.aadd.values.real.toDoubleBound
-import kotlin.math.nextDown
-import kotlin.math.nextUp
-import kotlin.math.pow
-import kotlin.math.roundToInt
+import kotlin.math.*
 
 /**
  * Not nice, but for MP

@@ -1,14 +1,13 @@
 package io.github.tukcps.aadd.values.real.ia
 
-import io.github.tukcps.aadd.util.toDoubleExact
 import io.github.tukcps.aadd.util.Tolerance
+import io.github.tukcps.aadd.util.toDoubleExact
 import io.github.tukcps.aadd.values.NumberRange
 import io.github.tukcps.aadd.values.bool.XBool
-import io.github.tukcps.aadd.values.real.DoubleBound
-import io.github.tukcps.aadd.values.real.DoubleBound.*
-import io.github.tukcps.aadd.values.real.DoubleBoundMath
+import io.github.tukcps.aadd.values.bounds.*
+import io.github.tukcps.aadd.values.bounds.DoubleBound.NegativeInfinity
+import io.github.tukcps.aadd.values.bounds.DoubleBound.PositiveInfinity
 import io.github.tukcps.aadd.values.real.rounding.Rounding
-import io.github.tukcps.aadd.values.real.toDoubleBound
 
 /**
  * A convex subset of the real numbers.
@@ -30,8 +29,10 @@ open class RealRange(
     /** Creates the set of all real numbers. */
     constructor() : this(NegativeInfinity, PositiveInfinity)
 
+    constructor(value : DoubleBound) : this(value, value)
+
     /** Creates a point interval. */
-    constructor(value: Double) : this(Finite(value), Finite(value))
+    constructor(value: Double) : this(value, value)
 
     /** Creates the closed interval [min,max]. */
     constructor(min: Double, max: Double) : this(min.toDoubleBound()?: NegativeInfinity, max.toDoubleBound()?:PositiveInfinity)
@@ -50,7 +51,7 @@ open class RealRange(
         min === NegativeInfinity && max === PositiveInfinity
 
     /** @return Whether this range is scalar under the given tolerance */
-    fun RealRange.isScalar(t : Tolerance) = t.areEqual(min, max)
+    fun isScalar(t : Tolerance) = t.areEqual(min, max)
 
     override fun isZero(): Boolean =
         isScalar() && min.isZero
@@ -58,11 +59,11 @@ open class RealRange(
     override fun isOne(): Boolean =
         isScalar() && min.isOne
 
-    override infix fun intersect(other: NumberRange<DoubleBound>): RealRange =
-        RealRange(
-            DoubleBoundMath.max(min, other.min),
-            DoubleBoundMath.min(max, other.max)
-        )
+    override infix fun intersect(other: NumberRange<DoubleBound>): RealRange {
+        val low = DoubleBoundMath.max(min, other.min)
+        val high = DoubleBoundMath.min(max, other.max)
+        return if (low > high) Empty else RealRange(low, high)
+    }
 
     override infix fun join(other: NumberRange<DoubleBound>): RealRange = when {
             isEmpty() -> RealRange(other.min, other.max)
@@ -75,9 +76,6 @@ open class RealRange(
 
     override infix fun union(other: NumberRange<DoubleBound>): RealRange =
         join(other)
-
-    operator fun contains(value: Double): Boolean =
-        value.toDoubleBound()?.let { contains(it) } ?: true
 
     override fun greaterThan(other: NumberRange<DoubleBound>): XBool =
         when {
@@ -116,9 +114,9 @@ open class RealRange(
     override fun toString(): String =
         when {
             isEmpty() -> "∅"
-            isScalar() -> min.asString()
+            isScalar() -> min.toString()
             isReals() -> "Real"
-            else -> "${min.asString()}..${max.asString()}"
+            else -> "$min..$max"
         }
 
     /**

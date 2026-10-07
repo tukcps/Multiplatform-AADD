@@ -1,10 +1,9 @@
 package io.github.tukcps.aadd.values.real.aa
 
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
-import io.github.tukcps.aadd.values.real.aa.AffineForm.Companion.math
-import io.github.tukcps.aadd.values.real.ia.RealRange
-import io.github.tukcps.aadd.values.real.ia.containsPeriodic
-import io.github.tukcps.aadd.values.real.ia.tan
+import io.github.tukcps.aadd.values.AffineForm
+import io.github.tukcps.aadd.values.AffineForm.Companion.math
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
+import io.github.tukcps.aadd.values.real.ia.*
 import io.github.tukcps.aadd.values.real.rounding.Rounding
 import kotlin.math.*
 
@@ -66,8 +65,9 @@ internal object TanFunction : UnaryFunction {
             return Double.POSITIVE_INFINITY
 
         fun bound(v: Double): Double {
-            val sin = math.sin(v, Rounding.UP)
-            val cos = math.cos(v, Rounding.DOWN)
+            // magnitudes: largest |sin| and smallest |cos| over the rounding uncertainty
+            val sin = max(abs(math.sin(v, Rounding.UP)), abs(math.sin(v, Rounding.DOWN)))
+            val cos = min(abs(math.cos(v, Rounding.UP)), abs(math.cos(v, Rounding.DOWN)))
 
             val cos2 = math.mul(cos, cos, Rounding.UP)
             val cos3 = math.mul(cos2, cos, Rounding.UP)

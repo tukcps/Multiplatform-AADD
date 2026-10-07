@@ -13,6 +13,11 @@ import io.github.tukcps.aadd.dd.BDD
 import io.github.tukcps.aadd.dd.numInternalNodes
 import io.github.tukcps.aadd.values.bool.XBool
 import kotlin.test.*
+import io.github.tukcps.aadd.dd.*
+import testutil.ddTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 
 
 class BDDTests {
@@ -86,7 +91,7 @@ class BDDTests {
         }
     }
 
-    @Test @Ignore
+    @Test
     fun nodesOrderTest() {
         DDBuilder {
             val res= boolean("res")
@@ -257,5 +262,13 @@ class BDDTests {
             assertEquals(0L,(l lessThanOrEquals r).ite(l, r).min.finiteValue)
             assertEquals(30L,(l lessThanOrEquals r).ite(l, r).max.finiteValue)
         }
+    }
+
+    @Test
+    fun bddEqualsConsidersIndex() = ddTest {
+        val a = boolean("a")
+        val b = boolean("b")
+        assertNotEquals<BDD>(a, b)
+        assertEquals<BDD>(a, boolean("a"))
     }
 }

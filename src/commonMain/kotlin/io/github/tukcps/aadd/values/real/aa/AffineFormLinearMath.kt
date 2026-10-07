@@ -1,17 +1,18 @@
 package io.github.tukcps.aadd.values.real.aa
 
-import io.github.tukcps.aadd.values.real.DoubleBound
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
-import io.github.tukcps.aadd.values.real.aa.AffineForm.Companion.create
-import io.github.tukcps.aadd.values.real.aa.AffineForm.Companion.math
-import io.github.tukcps.aadd.values.real.aa.AffineForm.Companion.range
-import io.github.tukcps.aadd.values.real.ia.RealRange
-import io.github.tukcps.aadd.values.real.ia.affine
-import io.github.tukcps.aadd.values.real.ia.plus
+import io.github.tukcps.aadd.values.AffineForm
+import io.github.tukcps.aadd.values.AffineForm.Companion.create
+import io.github.tukcps.aadd.values.AffineForm.Companion.math
+import io.github.tukcps.aadd.values.AffineForm.Companion.range
+import io.github.tukcps.aadd.values.bounds.DoubleBound
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
+import io.github.tukcps.aadd.values.bounds.toDoubleBound
+import io.github.tukcps.aadd.values.real.ia.*
 import io.github.tukcps.aadd.values.real.rounding.FMA
 import io.github.tukcps.aadd.values.real.rounding.Rounding
-import io.github.tukcps.aadd.values.real.toDoubleBound
+import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.ulp
 import kotlin.math.min
 import io.github.tukcps.aadd.values.real.ia.negate as negateRange
 
@@ -94,8 +95,7 @@ fun affine(value: AffineForm, alpha: Double, delta: Double, noise: Double): Affi
     val newXi = HashMap<Long, Double>(value.xi.size + 1)
     for ((id, coeff) in value.xi)
         newXi[id] = math.mul(coeff, alpha, Rounding.AWAY)
-    val nMin = math.add(math.mul(value.min.toDouble(), alpha, Rounding.DOWN), delta, Rounding.DOWN)
-    val nMax = math.add(math.mul(value.max.toDouble(), alpha, Rounding.UP), delta, Rounding.UP)
+    val (nMin, nMax) = scaledBounds(value, alpha, delta)
     return create(value.builder,
         RealRange(
             min(math.sub(nMin, noise, Rounding.DOWN), math.sub(nMax, noise, Rounding.DOWN))
@@ -126,8 +126,7 @@ fun affine(
     for ((id, coeff) in value.xi)
         newXi[id] = math.mul(coeff, alpha, Rounding.AWAY)
 
-    val nMin = math.add(math.mul(value.min.toDouble(), alpha, Rounding.DOWN), delta, Rounding.DOWN)
-    val nMax = math.add(math.mul(value.max.toDouble(), alpha, Rounding.UP), delta, Rounding.UP)
+    val (nMin, nMax) = scaledBounds(value, alpha, delta)
 
     val affineRange = RealRange(
         min(math.sub(nMin, noise, Rounding.DOWN), math.sub(nMax, noise, Rounding.DOWN)).toDoubleBound()
@@ -143,4 +142,29 @@ fun affine(
         newNoise,
         newXi
     )
+}
+
+/**
+ * Outward-rounded bounds of `value * alpha + delta`.
+ * For a negative alpha the lower bound stems from the upper end of the argument and vice versa.
+ */
+private fun scaledBounds(value: AffineForm, alpha: Double, delta: Double): Pair<Double, Double> {
+    val lo = if (alpha >= 0.0) value.min.toDouble() else value.max.toDouble()
+    val hi = if (alpha >= 0.0) value.max.toDouble() else value.min.toDouble()
+    return Pair(
+        math.add(math.mul(lo, alpha, Rounding.DOWN), delta, Rounding.DOWN),
+        math.add(math.mul(hi, alpha, Rounding.UP), delta, Rounding.UP)
+    )
+}
+
+/**
+ * Multiplies an affine form by a constant that is itself only known up to rounding
+ * (e.g. 1/d or 1/ln(b)). The error of the constant is added as noise.
+ */
+fun scaleByInexact(value: AffineForm, k: Double): AffineForm {
+    if (value.isEmpty() || k.isNaN()) return value.builder.AF.Empty
+    if (!value.isFinite() || !k.isFinite()) return affine(value, k, 0.0, 0.0)
+    val magnitude = maxOf(abs(value.min.toDouble()), abs(value.max.toDouble()))
+    val noise = math.mul(math.mul(magnitude, abs(k), Rounding.UP), 4.0 * 1.0.ulp, Rounding.UP)
+    return affine(value, k, 0.0, noise)
 }

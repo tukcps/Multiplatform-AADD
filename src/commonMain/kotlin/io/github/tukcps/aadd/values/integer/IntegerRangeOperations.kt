@@ -1,7 +1,9 @@
 package io.github.tukcps.aadd.values.integer
 
+import io.github.tukcps.aadd.values.IntegerRange
+
 /**
- * ### Arithmetic operators for [IntegerRange].
+ * ### Arithmetic operators for [io.github.tukcps.aadd.values.IntegerRange].
  *
  * Every operator returns the smallest convex integer subset containing all
  * possible results of the corresponding arithmetic operation.
@@ -15,13 +17,12 @@ operator fun IntegerRange.unaryMinus(): IntegerRange = negate(this)
 operator fun IntegerRange.plus(other: IntegerRange): IntegerRange = add(this, other)
 operator fun IntegerRange.minus(other: IntegerRange): IntegerRange = subtract(this, other)
 operator fun IntegerRange.times(other: IntegerRange): IntegerRange = multiply(this, other)
-operator fun IntegerRange.div(other: IntegerRange): IntegerRange  = divide(this, other)
+operator fun IntegerRange.div(other: IntegerRange): IntegerRange = divide(this, other)
 
 /**
  * Returns the remainder after division.
  */
-operator fun IntegerRange.rem(other: IntegerRange): IntegerRange =
-    TODO("Interval remainder")
+operator fun IntegerRange.rem(other: IntegerRange): IntegerRange = remainder(this, other)
 
 //--------------------------------------------------
 //               Overloaded operators

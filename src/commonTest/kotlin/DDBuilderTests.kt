@@ -2,13 +2,10 @@ import io.github.tukcps.aadd.DDBuilder
 import io.github.tukcps.aadd.Real
 import io.github.tukcps.aadd.dd.IDD
 import io.github.tukcps.aadd.util.Assertions
-import io.github.tukcps.aadd.values.integer.IntegerRange
-import io.github.tukcps.aadd.values.integer.LongBound
 import io.github.tukcps.aadd.util.Assertions.assertEquals
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertSame
-import kotlin.test.assertTrue
+import io.github.tukcps.aadd.values.IntegerRange
+import io.github.tukcps.aadd.values.bounds.LongBound
+import kotlin.test.*
 
 class DDBuilderTests {
     @Test

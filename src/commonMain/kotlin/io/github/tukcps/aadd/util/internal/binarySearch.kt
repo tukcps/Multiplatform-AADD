@@ -1,8 +1,6 @@
 package io.github.tukcps.aadd.util.internal
 
-import io.github.tukcps.aadd.util.internal.Ord.EQ
-import io.github.tukcps.aadd.util.internal.Ord.GT
-import io.github.tukcps.aadd.util.internal.Ord.LT
+import io.github.tukcps.aadd.util.internal.Ord.*
 import io.github.tukcps.aadd.util.isNotEmpty
 import kotlin.math.sign
 

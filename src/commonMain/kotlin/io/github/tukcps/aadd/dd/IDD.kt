@@ -2,12 +2,14 @@ package io.github.tukcps.aadd.dd
 
 import io.github.tukcps.aadd.DDBuilder
 import io.github.tukcps.aadd.DDBuilder.IntMath.minus
+import io.github.tukcps.aadd.dd.Comparison.*
 import io.github.tukcps.aadd.dd.DD.Companion.LEAF_INDEX
 import io.github.tukcps.aadd.dd.DD.Status
+import io.github.tukcps.aadd.values.IntegerRange
 import io.github.tukcps.aadd.values.NumberRange
 import io.github.tukcps.aadd.values.bool.XBool
-import io.github.tukcps.aadd.values.integer.IntegerRange
-import io.github.tukcps.aadd.values.integer.LongBound
+import io.github.tukcps.aadd.values.bounds.Bound
+import io.github.tukcps.aadd.values.bounds.LongBound
 
 /**
  * ## IDD - IntegerRange Decision Diagrams
@@ -21,18 +23,14 @@ import io.github.tukcps.aadd.values.integer.LongBound
 @Suppress("EXPERIMENTAL_IS_NOT_ENABLED")
 sealed class IDD: DD<IntegerRange>, NumberRange<LongBound> {
 
-    override val infeasible get() = builder.Integers.Infeasible
-    override val empty get() = builder.Integers.Empty
-    override val zero get() = builder.Integers.Zero
-    override val one get() = builder.Integers.One
-    override val all get() = builder.Integers.All
+    override val namespace get() = builder.Integers
 
     abstract override fun clone(): IDD
     override val min: LongBound get() = getRange().min
     override val max: LongBound get() = getRange().max
 
     final override fun isZero(): Boolean = min.isZero && max.isZero
-    final override fun isOne(): Boolean = max.isOne && max.isOne
+    final override fun isOne(): Boolean = min.isOne && max.isOne
 
     class Leaf(
         override var builder: DDBuilder,
@@ -40,7 +38,7 @@ sealed class IDD: DD<IntegerRange>, NumberRange<LongBound> {
         override var status: Status = Status.NotSolved,
     ) : IDD(), DD.Leaf<IntegerRange> {
         override val index: Int get() = LEAF_INDEX
-        override fun clone(): Leaf = builder.leaf(value, status)
+        override fun clone(): Leaf = Leaf(builder, value, status)
         override fun toString(): String { getRange(); return value.toString() }
     }
 
@@ -66,7 +64,7 @@ sealed class IDD: DD<IntegerRange>, NumberRange<LongBound> {
      * @param other - IDD to be compared with this
      * @return BDD
      */
-    fun lessThan(other: IDD): BDD = (this - other).checkObjective("<") // this-g < 0
+    fun lessThan(other: IDD): BDD = (this - other).checkObjective(LT) // this-g < 0
     infix fun lessThan(other: Long): BDD = lessThan(builder.leaf(IntegerRange(other)))
     override infix fun lessThan(other: NumberRange<LongBound>): BDD = lessThan(builder.leaf(other))
 
@@ -75,7 +73,7 @@ sealed class IDD: DD<IntegerRange>, NumberRange<LongBound> {
      * @param other - IDD to be compared with this
      * @return IDD
      */
-    infix fun lessThanOrEquals(other: IDD): BDD = (this - other).checkObjective("<=") // this-g <=0
+    infix fun lessThanOrEquals(other: IDD): BDD = (this - other).checkObjective(LEQ) // this-g <=0
     override infix fun lessThanOrEquals(other: NumberRange<LongBound>): BDD = lessThanOrEquals(builder.leaf(other))
     override infix fun lessThanOrEquals(other: LongBound): XBool = lessThanOrEquals(builder.leaf(IntegerRange(other)))
 
@@ -84,7 +82,7 @@ sealed class IDD: DD<IntegerRange>, NumberRange<LongBound> {
      * @param other An IDD that is compared with this.
      * @return A IDD that represents the comparison of the leaves.
      */
-    infix fun greaterThan(other: IDD): BDD = (this - other).checkObjective(">") // this-other > 0
+    infix fun greaterThan(other: IDD): BDD = (this - other).checkObjective(GT) // this-other > 0
     override infix fun greaterThan(other: LongBound): BDD = greaterThan(builder.leaf(IntegerRange(other)))
     override infix fun greaterThan(other: NumberRange<LongBound>): BDD = greaterThan(builder.leaf(other))
 
@@ -93,13 +91,13 @@ sealed class IDD: DD<IntegerRange>, NumberRange<LongBound> {
      * @param other - IDD to be compared with this
      * @return A IDD that represents the comparison of the leaves.
      */
-    infix fun greaterThanOrEquals(other: IDD): BDD = (this - other).checkObjective(">=") // this-other >= 0
+    infix fun greaterThanOrEquals(other: IDD): BDD = (this - other).checkObjective(GEQ) // this-other >= 0
     infix fun greaterThanOrEquals(other: Long): BDD = greaterThanOrEquals(builder.leaf(IntegerRange(other)))
     override infix fun greaterThanOrEquals(other: NumberRange<LongBound>): BDD = greaterThanOrEquals(builder.leaf(other))
 
     infix fun constrainTo(other: ClosedRange<LongBound>): IDD {
         getRange()
-        return this.apply(builder.leaf(IntegerRange(other), Status.NotSolved), IntegerRange::intersect)
+        return this.apply(builder.leaf(IntegerRange(other)), IntegerRange::intersect)
     }
 
     override fun join(other: NumberRange<LongBound>): NumberRange<LongBound> { TODO("Not yet implemented") }
@@ -110,7 +108,7 @@ sealed class IDD: DD<IntegerRange>, NumberRange<LongBound> {
      * Applies a function with a parameter where 2nd is a ClosedRange on the IDD
      */
     protected fun apply(f: (l: Leaf, r: ClosedRange<Long>) -> IDD, g: ClosedRange<Long>): IDD = when (this) {
-        is Leaf -> if (isInfeasible()) infeasible else f(this, g)
+        is Leaf -> if (isInfeasible()) namespace.Infeasible else f(this, g)
         is Internal -> builder.internal(index, T.apply(f, g), F.apply(f, g))
     }
 
@@ -129,26 +127,20 @@ sealed class IDD: DD<IntegerRange>, NumberRange<LongBound> {
     /**
      * Creates an IDD, depending on the result of a comparison.
      * The result can either be True, False, or unknown, ich which case we add a new level to the BDD.
-     * @param op
      * @return A BDD, set up recursively.
      */
-    private fun checkObjective(op: String): BDD {
+    private fun checkObjective(op: Comparison): BDD {
         when (this) {
             is Leaf -> {
                 // Stop of recursion, comparison of IntegerRange with 0.
                 if (isInfeasible() || value.isEmpty())
                     return builder.Bool.Infeasible
 
-                if(value.min.isInfinite || value.max.isInfinite)
-                    // Overflow
-                    return builder.Bool.False
-
                 val cmp = when (op) {
-                    ">=" -> value.greaterThanOrEquals(LongBound.Finite(0))
-                    ">" -> value.greaterThan(LongBound.Finite(0))
-                    "<=" -> value.lessThanOrEquals(LongBound.Finite(0))
-                    "<" -> value.lessThan(LongBound.Finite(0))
-                    else -> throw IllegalArgumentException()
+                    GEQ -> value.greaterThanOrEquals(LongBound.Finite(0))
+                    GT -> value.greaterThan(LongBound.Finite(0))
+                    LEQ -> value.lessThanOrEquals(LongBound.Finite(0))
+                    LT -> value.lessThan(LongBound.Finite(0))
                 }
                 when(cmp) {
                     XBool.True -> return builder.Bool.True
@@ -158,12 +150,18 @@ sealed class IDD: DD<IntegerRange>, NumberRange<LongBound> {
                 // return if (op === ">=" || op === ">") builder.internal(builder.conds.newConstraint(value), builder.True, builder.False)
                 // else builder.internal(builder.conds.newConstraint(value), builder.False, builder.True)
                 // as long as we do not have an ILP solver, we can just keep it as an unknown boolean variable. Hence, no constraint, just a variable.
-                return if (op == ">=" || op == ">") builder.internal(
-                    builder.conditions.newVariable("", builder),
-                    builder.Bool.True,
-                    builder.Bool.False
-                )
-                else builder.internal(builder.conditions.newVariable("", builder), builder.Bool.False, builder.Bool.True)
+                return when (op) {
+                    GEQ, GT -> builder.internal(
+                        builder.conditions.newVariable("", builder),
+                        builder.Bool.True,
+                        builder.Bool.False
+                    )
+                    LEQ, LT -> builder.internal(
+                        builder.conditions.newVariable("", builder),
+                        builder.Bool.False,
+                        builder.Bool.True
+                    )
+                }
             }
             is Internal -> {
                 /* Recursion step. */
@@ -174,10 +172,9 @@ sealed class IDD: DD<IntegerRange>, NumberRange<LongBound> {
         }
     }
 
-    /** Long in IDD. Allows us writing "Long in IDD" */
-    operator fun contains(value: Long): Boolean = when (this) {
-        is Leaf     -> LongBound.Finite(value) <= this.value.max && LongBound.Finite(value) >= this.value.min
-        is Internal -> T.contains(value) || F.contains(value)
+    override fun containsBound(b: Bound): Boolean = when (this) {
+        is Leaf     -> value.containsBound(b)
+        is Internal -> T.containsBound(b) || F.containsBound(b)
     }
 
     /** Overridden operator "in" that allows us to check "Long .. Long in IDD" -> Boolean */

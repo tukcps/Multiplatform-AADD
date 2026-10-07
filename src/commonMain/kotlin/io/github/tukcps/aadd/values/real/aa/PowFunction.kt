@@ -1,9 +1,15 @@
 package io.github.tukcps.aadd.values.real.aa
 
-import io.github.tukcps.aadd.values.real.DoubleBound
-import io.github.tukcps.aadd.values.real.aa.AffineForm.Companion.create
-import io.github.tukcps.aadd.values.real.aa.AffineForm.Companion.math
+import io.github.tukcps.aadd.values.AffineForm
+import io.github.tukcps.aadd.values.AffineForm.Companion.create
+import io.github.tukcps.aadd.values.AffineForm.Companion.math
+import io.github.tukcps.aadd.values.AffineForm.Companion.range
+import io.github.tukcps.aadd.values.bounds.DoubleBound
 import io.github.tukcps.aadd.values.real.ia.RealRange
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
+import io.github.tukcps.aadd.values.real.ia.add as addIA
+import io.github.tukcps.aadd.values.real.ia.subtract as subtractIA
+import io.github.tukcps.aadd.values.real.ia.multiply as multiplyIA
 import io.github.tukcps.aadd.values.real.rounding.IEEE754RoundingMath
 import io.github.tukcps.aadd.values.real.rounding.Rounding
 import kotlin.math.*
@@ -45,6 +51,11 @@ internal class PowFunction(
     override fun curvature(x: RealRange) = when {
         exponent == 0.0 -> Curvature.CONVEX
         exponent == 1.0 -> Curvature.MIXED
+        // x^-1, x^-3, ...: concave on the negative axis, convex on the positive one.
+        exponent < 0.0 && exponent.isOddInteger ->
+            if (x.max.toDouble() <= 0.0) Curvature.CONCAVE
+            else if (x.min.toDouble() >= 0.0) Curvature.CONVEX
+            else Curvature.MIXED
         exponent < 0.0  -> Curvature.CONVEX
         exponent < 1.0  -> Curvature.CONCAVE
         exponent.isEvenInteger -> Curvature.CONVEX
@@ -66,7 +77,13 @@ internal class PowFunction(
             return 0.0
 
         val factor = abs(exponent * (exponent - 1.0))
-        val arg = if (exponent > 2.0) x.max.finiteValue else x.min.finiteValue
+        // |f''(x)| = factor * |x|^(exponent-2); the largest absolute value is at the interval end that is
+        // farthest from (exponent >= 2) or closest to (exponent < 2) zero. Negative bases must not yield a negative bound.
+        val lo = x.min.finiteValue
+        val hi = x.max.finiteValue
+        val farthest = max(abs(lo), abs(hi))
+        val closest = if (lo <= 0.0 && hi >= 0.0) 0.0 else min(abs(lo), abs(hi))
+        val arg = if (exponent > 2.0) farthest else closest
 
         return math.mul(
             factor,
@@ -104,8 +121,18 @@ fun pow(base: AffineForm, exponent: AffineForm): AffineForm {
     }
 
     val ia = powIA(RealRange(base), RealRange(exponent))
+    if (ia.isEmpty()) return base.builder.AF.Empty
 
-    val x0 = max(base.central, base.min.finiteValue.nextUp())
+    if (!base.isFinite() || !exponent.isFinite())
+        return range(base.builder, ia)
+
+    // x^y is only defined for x >= 0 (see powIA); linearize on that part of the base.
+    val positive = RealRange(base).intersect(RealRange(DoubleBound.Finite(0.0), DoubleBound.PositiveInfinity))
+    val lo = positive.min.finiteValue
+    val hi = positive.max.finiteValue
+    var x0 = base.central.coerceIn(lo, hi)
+    if (x0 <= 0.0) x0 = hi / 2.0
+    if (x0 <= 0.0) return range(base.builder, ia)
     val y0 = exponent.central
 
     val f0 = x0.pow(y0)
@@ -113,31 +140,33 @@ fun pow(base: AffineForm, exponent: AffineForm): AffineForm {
     val alphaX = y0 * x0.pow(y0 - 1.0)
     val alphaY = f0 * ln(x0)
 
+    if (!f0.isFinite() || !alphaX.isFinite() || !alphaY.isFinite())
+        return range(base.builder, ia)
+
     val linear = alphaX * base + alphaY * exponent
 
-    fun residual(x: Double, y: Double) =
-        x.pow(y) - (
-                f0 +
-                        alphaX * (x - x0) +
-                        alphaY * (y - y0)
-                )
-
-    val residuals = listOf(
-        residual(base.min.finiteValue, exponent.min.finiteValue),
-        residual(base.min.finiteValue, exponent.max.finiteValue),
-        residual(base.max.finiteValue, exponent.min.finiteValue),
-        residual(base.max.finiteValue, exponent.max.finiteValue)
+    // The corners of the box do not bound the remainder of a non-convex function like x^y.
+    // Bound it soundly with interval arithmetic instead:
+    //      remainder = x^y - (f0 + alphaX (x - x0) + alphaY (y - y0))
+    val linearRange = addIA(
+        addIA(
+            RealRange(f0),
+            multiplyIA(subtractIA(RealRange(positive), RealRange(x0)), RealRange(alphaX))
+        ),
+        multiplyIA(subtractIA(RealRange(exponent), RealRange(y0)), RealRange(alphaY))
     )
+    val remainder = subtractIA(ia, linearRange)
+    if (!remainder.isFinite())
+        return range(base.builder, ia)
 
-    val rMin = residuals.min().nextDown()
-    val rMax = residuals.max().nextUp()
+    val rMin = remainder.min.finiteValue
+    val rMax = remainder.max.finiteValue
 
     return create(
         builder = base.builder,
         range = ia,
         central = linear.central - alphaX * x0 - alphaY * y0 + f0 + (rMin + rMax) / 2.0,
         newNoise = (math.sub(rMax, rMin, Rounding.UP) / 2.0)*1.000000000000001,
-        // for inaccuracy in computation of residuals!
         xi = linear.xi
     )
 }

@@ -1,18 +1,19 @@
 package io.github.tukcps.aadd.values.real.aa
 
 import io.github.tukcps.aadd.dd.AADD
-import io.github.tukcps.aadd.values.real.DoubleBound
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
-import io.github.tukcps.aadd.values.real.aa.AffineForm.Companion.math
+import io.github.tukcps.aadd.values.AffineForm
+import io.github.tukcps.aadd.values.AffineForm.Companion.math
+import io.github.tukcps.aadd.values.bounds.DoubleBound
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
+import io.github.tukcps.aadd.values.bounds.toDoubleBound
 import io.github.tukcps.aadd.values.real.ia.RealRange
 import io.github.tukcps.aadd.values.real.rounding.Rounding
-import io.github.tukcps.aadd.values.real.toDoubleBound
 import kotlin.math.abs
 import kotlin.math.sqrt
 
 internal object InvFunction : UnaryFunction {
 
-    const val EPSILON = 1.0e-3
+    const val EPSILON = 1.0e-30
 
     override val domain: RealRange = RealRange.Reals
     override val image: RealRange = RealRange.Reals
@@ -76,7 +77,8 @@ internal object InvFunction : UnaryFunction {
         interval: RealRange,
         rounding: Rounding
     ): Double? {
-        if (slope < 0.0) return null
+        // f'(x) = -1/x² is always negative.
+        if (!(slope < 0.0)) return null
 
         val root = math.div(
             1.0,

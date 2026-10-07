@@ -3,26 +3,28 @@ package io.github.tukcps.aadd.dd
 
 import io.github.tukcps.aadd.DDBuilder
 import io.github.tukcps.aadd.DDBuilder.RealMath.minus
+import io.github.tukcps.aadd.dd.Comparison.*
 import io.github.tukcps.aadd.dd.DD.Companion.LEAF_INDEX
 import io.github.tukcps.aadd.lpsolver.*
+import io.github.tukcps.aadd.util.Tolerance
+import io.github.tukcps.aadd.values.AffineForm
 import io.github.tukcps.aadd.values.NumberRange
-import io.github.tukcps.aadd.values.real.DoubleBound
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.max
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.min
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
-import io.github.tukcps.aadd.values.real.aa.AffineForm
+import io.github.tukcps.aadd.values.bounds.*
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.max
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.min
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
 import io.github.tukcps.aadd.values.real.ia.RealRange
 import io.github.tukcps.aadd.values.real.rounding.IEEE754RoundingMath
 import io.github.tukcps.aadd.values.real.rounding.Rounding
-import io.github.tukcps.aadd.values.real.toDoubleBound
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
-import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.nextDown
+import kotlinx.coroutines.*
+import kotlin.math.*
+
+val defaultCmpTolerance = Tolerance(ulps = 2)
+
+enum class Comparison
+{
+    LT, LEQ, GEQ, GT
+}
 
 /**
  * ## AADD - Affine Arithmetic Decision Diagram
@@ -40,11 +42,7 @@ import kotlin.math.nextDown
  */
 sealed class AADD: DD<AffineForm>, NumberRange<DoubleBound> {
 
-    override val infeasible get() = builder.Reals.Infeasible
-    override val zero get() = builder.Reals.Zero
-    override val one get() = builder.Reals.One
-    override val empty get() = builder.Reals.Empty
-    override val all get() = builder.Reals.All
+    override val namespace get() = builder.Reals
 
     /**
      * An internal node that has an index, a true-, and a false edge that lead to an AADD each.
@@ -86,7 +84,7 @@ sealed class AADD: DD<AffineForm>, NumberRange<DoubleBound> {
     }
 
     /** Copy/update method. Creates a clone that has min, max, r updated.  */
-    fun copy(min: DoubleBound, max: DoubleBound, r: Double? = null): AADD = when(this) {
+    fun copy(min: DoubleBound, max: DoubleBound): AADD = when(this) {
         is Leaf -> builder.leaf(value.copy(min, max))
         is Internal -> builder.internal(index, T.copy(min, max), F.copy(min, max))
     }
@@ -97,16 +95,9 @@ sealed class AADD: DD<AffineForm>, NumberRange<DoubleBound> {
         is Leaf ->  builder.leaf(value.clone())
     }
 
-    /** Double in AADD. Allows us writing "Double in AADD" */
-    infix operator fun contains(value: Double): Boolean = when(this) {
-        is Internal -> T.contains(value) || F.contains(value)
-        is Leaf -> this.value.contains(value)
-    }
-
-    /** Double in AADD. Allows us writing "Double in AADD" */
-    override infix operator fun contains(value: DoubleBound): Boolean = when(this) {
-        is Internal -> T.contains(value) || F.contains(value)
-        is Leaf -> this.value.contains(value)
+    override fun containsBound(b : Bound) : Boolean = when(this) {
+        is Internal -> T.containsBound(b) || F.containsBound(b)
+        is Leaf -> this.value.containsBound(b)
     }
 
     /** Overridden operator "in" that allows us to check "Double .. Double in AADD" -> Boolean */
@@ -116,7 +107,7 @@ sealed class AADD: DD<AffineForm>, NumberRange<DoubleBound> {
     }
 
     override infix fun join(other: NumberRange<DoubleBound>): AADD = when {
-        other is AADD       -> apply(other, AffineForm::join)
+        other is AADD       -> mapLeaves(other, namespace, shortcut = false) { x, y -> builder.join(x, y) }.mustBeAADD
         else                -> builder.leaf( (this as NumberRange<DoubleBound>) join other)
     }
 
@@ -131,8 +122,15 @@ sealed class AADD: DD<AffineForm>, NumberRange<DoubleBound> {
 
     /** Computes a more simple intersection by just moving the constraints. */
     fun constrainTo(other: NumberRange<DoubleBound>): AADD = when {
-        other is AADD       -> builder.leaf(RealRange(this) intersect RealRange(other) )
-        else                -> builder.leaf( (RealRange(this)) intersect other)
+        other is AADD -> {
+            if (min >= other.min && max <= other.max) this
+            else if (other.min >= min && other.max <= max) other
+            else builder.leaf(RealRange(this) intersect RealRange(other))
+        }
+        else -> {
+            if (min >= other.min && max <= other.max) this
+            else builder.leaf((RealRange(this)) intersect other)
+        }
     }
 
     /**
@@ -152,10 +150,13 @@ sealed class AADD: DD<AffineForm>, NumberRange<DoubleBound> {
      * @return BDD
      */
     override infix fun lessThan(other: NumberRange<DoubleBound>): BDD =
-         difference(other)?.checkObjective("<")?: builder.Bool.Empty
+         difference(other)?.checkObjective(LT)?: builder.Bool.Infeasible
     override fun lessThan(other: DoubleBound): BDD = lessThan(RealRange(other, other))
     infix fun lessThan(other: Double): BDD = lessThan(builder.real(other))
-    infix fun Double.lessThan(other: AADD): BDD = builder.real(other).lessThan(this)
+    infix fun Double.lessThan(other: AADD): BDD = builder.real(this).lessThan(other)
+
+    fun lessThan(other : NumberRange<DoubleBound>, t : Tolerance?): BDD =
+        difference(other)?.checkObjective(LT, t) ?: builder.Bool.Infeasible
 
     /**
      * Implements relational operator less or equal than `<=`
@@ -163,10 +164,13 @@ sealed class AADD: DD<AffineForm>, NumberRange<DoubleBound> {
      * @return BDD
      */
     override infix fun lessThanOrEquals(other: NumberRange<DoubleBound>): BDD =
-        difference(other)?.checkObjective("<=") ?: builder.Bool.Empty
+        difference(other)?.checkObjective(LEQ) ?: builder.Bool.Infeasible
     override infix fun lessThanOrEquals(other: DoubleBound): BDD = lessThanOrEquals(RealRange(other, other))
     infix fun lessThanOrEquals(other: Double): BDD = lessThanOrEquals(builder.real(other))
-    infix fun Double.lessThanOrEquals(other: AADD): BDD = builder.real(other).lessThanOrEquals(this)
+    infix fun Double.lessThanOrEquals(other: AADD): BDD = builder.real(this).lessThanOrEquals(other)
+
+    fun lessThanOrEquals(other : NumberRange<DoubleBound>, t : Tolerance?): BDD =
+        difference(other)?.checkObjective(LEQ, t) ?: builder.Bool.Infeasible
 
     /**
      * Computes the relational operator greater than `>`
@@ -174,10 +178,13 @@ sealed class AADD: DD<AffineForm>, NumberRange<DoubleBound> {
      * @return A BDD that represents the comparison of the leaves.
      */
     override infix fun greaterThan(other: NumberRange<DoubleBound>): BDD =
-        difference(other)?.checkObjective(">") ?: builder.Bool.Infeasible
+        difference(other)?.checkObjective(GT) ?: builder.Bool.Infeasible
     override infix fun greaterThan(other: DoubleBound): BDD = greaterThan(RealRange(other, other))
     infix fun greaterThan(other: Double): BDD = greaterThan(builder.real(other))
-    infix fun Double.greaterThan(other: AADD): BDD = builder.real(other).greaterThan(this)
+    infix fun Double.greaterThan(other: AADD): BDD = builder.real(this).greaterThan(other)
+
+    fun greaterThan(other : NumberRange<DoubleBound>, t : Tolerance?): BDD =
+        difference(other)?.checkObjective(GT, t) ?: builder.Bool.Infeasible
 
     /**
      * Implements relational operator greater or equal than `>=`
@@ -185,12 +192,14 @@ sealed class AADD: DD<AffineForm>, NumberRange<DoubleBound> {
      * @return A BDD that represents the comparison of the leaves.
      */
     override infix fun greaterThanOrEquals(other: NumberRange<DoubleBound>): BDD =
-        difference(other)?.checkObjective(">=")?: builder.Bool.Empty
+        difference(other)?.checkObjective(GEQ)?: builder.Bool.Infeasible
     override infix fun greaterThanOrEquals(other: DoubleBound): BDD =
         greaterThanOrEquals(RealRange(other, other))
     infix fun greaterThanOrEquals(other: Double): BDD = greaterThanOrEquals(builder.real(other))
-    infix fun Double.greaterThanOrEquals(other: AADD): BDD = builder.real(other).greaterThanOrEquals(this)
+    infix fun Double.greaterThanOrEquals(other: AADD): BDD = builder.real(this).greaterThanOrEquals(other)
 
+    fun greaterThanOrEquals(other : NumberRange<DoubleBound>, t : Tolerance?): BDD =
+        difference(other)?.checkObjective(GEQ, t) ?: builder.Bool.Infeasible
 
     override fun union(other: NumberRange<DoubleBound>): NumberRange<DoubleBound> {
         TODO("Not yet implemented")
@@ -230,8 +239,10 @@ sealed class AADD: DD<AffineForm>, NumberRange<DoubleBound> {
                 )
                     callLPSolver(indexes, ge, len)
                 return if (value.isEmpty()) RealRange.Empty
-                else RealRange(solverMin.toDoubleBound() ?: DoubleBound.NegativeInfinity,
-                    solverMax.toDoubleBound() ?: DoubleBound.PositiveInfinity)
+                else RealRange(
+                    solverMin.toDoubleBound() ?: DoubleBound.NegativeInfinity,
+                    solverMax.toDoubleBound() ?: DoubleBound.PositiveInfinity
+                )
             }
             is Internal -> {
                 if (!isBoolCond()) {
@@ -355,43 +366,51 @@ sealed class AADD: DD<AffineForm>, NumberRange<DoubleBound> {
      * @param op
      * @return A BDD, set up recursively.
      */
-    private fun checkObjective(op: String): BDD {
+    private fun checkObjective(op: Comparison, t : Tolerance? = null): BDD {
+        val t = t ?: defaultCmpTolerance
         when(this) {
             is Leaf -> {
                 // Stop of recursion, comparison of Range/AF with 0.
                 if (isInfeasible() || value.isEmpty())
                     return builder.Bool.Infeasible
 
+                val ordMin = t.compare(value.min.toDouble(), 0.0)
+                val ordMax = t.compare(value.max.toDouble(), 0.0)
+
                 when (op) {
-                    ">=" -> {
-                        if (value.min.toDouble() > 0.0 || abs(value.min.toDouble()) < 2 * Double.MIN_VALUE) return builder.Bool.True
-                        if (value.max.toDouble() < 0.0) return builder.Bool.False
+                    GEQ -> when {
+                        ordMin >= 0 -> return builder.Bool.True
+                        ordMax < 0 -> return builder.Bool.False
                     }
-                    ">" -> {
-                        if (value.min.toDouble() > 0.0) return builder.Bool.True
-                        if (value.max.toDouble() < 0.0 || abs(value.max.toDouble()) < 2 * Double.MIN_VALUE) return builder.Bool.False
+                    GT -> when {
+                        ordMin > 0 -> return builder.Bool.True
+                        ordMax <= 0 -> return builder.Bool.False
                     }
-                    "<=" -> {
-                        if (value.min.toDouble() > 0.0) return builder.Bool.False
-                        if (value.max.toDouble() < 0.0 || abs(value.max.toDouble()) < 2 * Double.MIN_VALUE) return builder.Bool.True
+                    LEQ -> when {
+                        ordMin > 0 -> return builder.Bool.False
+                        ordMax <= 0 -> return builder.Bool.True
                     }
-                    "<" -> {
-                        if (value.min.toDouble() > 0.0 || abs(value.min.toDouble()) < 2 * Double.MIN_VALUE) return builder.Bool.False
-                        if (value.max.toDouble() < 0.0) return builder.Bool.True
+                    LT -> when {
+                        ordMin >= 0 -> return builder.Bool.False
+                        ordMax < 0 -> return builder.Bool.True
                     }
                 }
-                return if (op == ">=" || op == ">")
-                    builder.internal(builder.conditions.newConstraint(value),
+
+                return when (op) {
+                    GEQ, GT -> builder.internal(
+                        builder.conditions.newConstraint(value),
                         builder.Bool.True, builder.Bool.False
-                )
-                else
-                    builder.internal(builder.conditions.newConstraint(value),
-                        builder.Bool.False, builder.Bool.True)
+                    )
+                    LEQ, LT -> builder.internal(
+                        builder.conditions.newConstraint(value),
+                        builder.Bool.False, builder.Bool.True
+                    )
+                }
             }
             is Internal -> {
                 /* Recursion step. */
-                val tr: BDD = T.checkObjective(op)
-                val fr: BDD = F.checkObjective(op)
+                val tr: BDD = T.checkObjective(op, t)
+                val fr: BDD = F.checkObjective(op, t)
                 return builder.internal(index, tr, fr)
             }
         }

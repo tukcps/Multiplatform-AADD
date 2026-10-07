@@ -2,30 +2,35 @@ package io.github.tukcps.aadd.values.integer
 
 import io.github.tukcps.aadd.DDBuilder
 import io.github.tukcps.aadd.dd.IDD
-import io.github.tukcps.aadd.values.integer.LongMath.max
-import io.github.tukcps.aadd.values.integer.LongMath.min
-import kotlin.math.ceil
-import kotlin.math.floor
-import kotlin.math.pow
+import io.github.tukcps.aadd.values.IntegerRange
+import io.github.tukcps.aadd.values.bounds.LongBound
+import io.github.tukcps.aadd.values.bounds.LongMath
+import io.github.tukcps.aadd.values.bounds.LongMath.max
+import io.github.tukcps.aadd.values.bounds.LongMath.min
+import io.github.tukcps.aadd.values.bounds.minus
+import io.github.tukcps.aadd.values.bounds.plus
+import io.github.tukcps.aadd.values.bounds.unaryMinus
+import kotlin.comparisons.maxOf
+import kotlin.math.*
 
 /**
- * ## Mathematical functions on [IntegerRange]s.
+ * ## Mathematical functions on [io.github.tukcps.aadd.values.IntegerRange]s.
  *
  * Every function is interpreted as the image of a convex subset of the
  * integer numbers under the corresponding mathematical function.
  *
- * Since an [IntegerRange] can represent only convex subsets of ℤ, the
+ * Since an [io.github.tukcps.aadd.values.IntegerRange] can represent only convex subsets of ℤ, the
  * result is always the smallest convex integer subset containing all
  * possible results.
  *
  * ### Constraint propagation
  *
  * Mathematical functions follow *constraint propagation semantics*.
- * Undefined operands do **not** automatically yield [IntegerRange.Empty].
+ * Undefined operands do **not** automatically yield [io.github.tukcps.aadd.values.IntegerRange.Empty].
  * Instead, every input value for which the operation is defined contributes
  * to the result.
  *
- * Consequently, [IntegerRange.Empty] is returned **only if no valid result
+ * Consequently, [io.github.tukcps.aadd.values.IntegerRange.Empty] is returned **only if no valid result
  * exists**.
  *
  * Examples:
@@ -221,6 +226,38 @@ fun divide(a: IntegerRange, b: IntegerRange): IntegerRange {
 
 
 /**
+ * Returns the remainder of two integer ranges with the semantics of Kotlin's `%`
+ * (the sign of the result follows the dividend):
+ *
+ *     A % B = { a % b | a ∈ A, b ∈ B, b != 0 }
+ *
+ * @param a dividend range
+ * @param b divisor range
+ * @return enclosing remainder range; Empty if the divisor is {0} or an operand is empty
+ */
+fun remainder(a: IntegerRange, b: IntegerRange): IntegerRange {
+    if (a.isEmpty() || b.isEmpty() || b.isZero()) return IntegerRange.Empty
+
+    val a0 = a.min
+    val a1 = a.max
+    if (a0 is LongBound.Finite && a0 == a1 && b.isScalar() && b.min is LongBound.Finite)
+        return IntegerRange(a0.value % (b.min as LongBound.Finite).value)
+
+    // |a % b| <= |b| - 1 and |a % b| <= |a|
+    val bAbs = max(LongMath.abs(b.min), LongMath.abs(b.max))
+    val cap: LongBound =
+        if (bAbs is LongBound.Finite) LongBound.Finite(bAbs.value - 1) else LongBound.PositiveInfinity
+
+    return when {
+        // a is smaller than every divisor: remainder is a itself
+        a.min >= LongBound.Finite(0) && b.min > a.max -> a
+        a.min >= LongBound.Finite(0) -> IntegerRange(LongBound.Finite(0), min(a.max, cap))
+        a.max <= LongBound.Finite(0) -> IntegerRange(max(a.min, -cap), LongBound.Finite(0))
+        else -> IntegerRange(max(a.min, -cap), min(a.max, cap))
+    }
+}
+
+/**
  * Returns the absolute value of an IntegerRange:
  *
  *     abs(S) = { |x| | x ∈ S }
@@ -271,13 +308,14 @@ fun sqr(x: IntegerRange): IntegerRange =
         x.min >= LongBound.Finite(0) -> x * x
         x.max <= LongBound.Finite(0) -> x * x
         else -> IntegerRange(
-                    LongBound.Finite(0),
-            max(LongMath.multiply(x.min, x.min)
+            LongBound.Finite(0),
+            max(
+                LongMath.multiply(x.min, x.min)
                     ?: LongBound.PositiveInfinity,
                 LongMath.multiply(x.max, x.max)
                     ?: LongBound.PositiveInfinity
             )
-                )
+        )
     }
 
 /**
@@ -297,36 +335,69 @@ fun sqrt(value: IntegerRange): IntegerRange =
         value.isEmpty() -> IntegerRange.Empty
         value.max < LongBound.Finite(0) -> IntegerRange.Empty
         else -> {
-            val lower = when {
-                value.min < LongBound.Finite(0) -> 0L
-                else -> ceil(kotlin.math.sqrt(value.min.finiteValue.toDouble())).toLong()
+            val lower = when (value.min) {
+                LongBound.NegativeInfinity -> LongBound.Finite(0L)
+                LongBound.PositiveInfinity -> LongBound.PositiveInfinity
+                is LongBound.Finite -> if (value.min.value <= 0L) {
+                    LongBound.Finite(0L)
+                } else {
+                    LongBound.Finite(floor(sqrt(value.min.value.toDouble())).toLong())
+                }
             }
 
             val upper = when (value.max) {
-                    LongBound.PositiveInfinity -> LongBound.PositiveInfinity
-                    is LongBound.Finite -> LongBound.Finite(
-                            ceil(kotlin.math.sqrt(value.max.value.toDouble())).toLong()
-                    )
-                    LongBound.NegativeInfinity -> LongBound.Finite(0)
-                }
-            IntegerRange(-upper, upper)
+                LongBound.PositiveInfinity -> LongBound.PositiveInfinity
+                is LongBound.Finite -> LongBound.Finite(
+                    ceil(sqrt(value.max.value.toDouble())).toLong()
+                )
+                LongBound.NegativeInfinity -> LongBound.Finite(0)
+            }
+            IntegerRange(lower, upper)
         }
     }
 
 fun sqrt(builder: DDBuilder, value: IntegerRange): IDD =
+    builder.integer(sqrt(value))
+
+/**
+ * Calculates the multi-valued inverse of sqr (both positive and negative solutions).
+ */
+fun inverseSqr(value: IntegerRange): IntegerRange =
+    when {
+        value.isEmpty() -> IntegerRange.Empty
+        value.max < LongBound.Finite(0) -> IntegerRange.Empty
+        else -> {
+            val upper = when (value.max) {
+                LongBound.PositiveInfinity -> LongBound.PositiveInfinity
+                is LongBound.Finite -> LongBound.Finite(
+                    ceil(kotlin.math.sqrt(value.max.value.toDouble())).toLong()
+                )
+                LongBound.NegativeInfinity -> LongBound.Finite(0)
+            }
+            IntegerRange(-upper, upper)
+        }
+    }
+
+fun inverseSqr(builder: DDBuilder, value: IntegerRange): IDD =
     when {
         value.isEmpty() -> builder.Integers.Empty
         value.max < LongBound.Finite(0) -> builder.Integers.Empty
         else -> {
-            val lower =
-                if (value.min < LongBound.Finite(0)) LongBound.Finite(0L)
-                else LongBound.Finite(ceil(kotlin.math.sqrt(value.min.finiteValue.toDouble())).toLong())
+            val lower = when (value.min) {
+                LongBound.NegativeInfinity -> LongBound.Finite(0L)
+                LongBound.PositiveInfinity -> LongBound.PositiveInfinity
+                is LongBound.Finite -> if (value.min.value <= 0L) {
+                    LongBound.Finite(0L)
+                } else {
+                    LongBound.Finite(ceil(sqrt(value.min.value.toDouble())).toLong())
+                }
+            }
 
             val upper =
                 when (value.max) {
                     LongBound.PositiveInfinity -> LongBound.PositiveInfinity
                     is LongBound.Finite -> LongBound.Finite(
-                        ceil(kotlin.math.sqrt(value.max.value.toDouble())).toLong()
+                        ceil(sqrt(value.max.value.toDouble())).toLong()
                     )
                     LongBound.NegativeInfinity -> LongBound.Finite(0)
                 }
@@ -334,7 +405,7 @@ fun sqrt(builder: DDBuilder, value: IntegerRange): IDD =
             val v = builder.boolean("x")
             val result = v.ite(
                 builder.integer(-upper .. -lower),
-                builder.integer(lower ..upper))
+                builder.integer(lower .. upper))
             result
         }
     }
@@ -394,10 +465,21 @@ fun root(value: IntegerRange, n: Long): IntegerRange {
     val lower = nthRoot(input.min)
     val upper = nthRoot(input.max)
 
-    val result = IntegerRange(
-        LongBound.Finite(floor(lower).toLong()),
-        LongBound.Finite(ceil(upper).toLong())
-    )
+    val lowerBound = when {
+        lower == Double.NEGATIVE_INFINITY -> LongBound.NegativeInfinity
+        lower == Double.POSITIVE_INFINITY -> LongBound.PositiveInfinity
+        lower.isNaN() -> return IntegerRange.Empty
+        else -> LongBound.Finite(floor(lower).toLong())
+    }
+
+    val upperBound = when {
+        upper == Double.NEGATIVE_INFINITY -> LongBound.NegativeInfinity
+        upper == Double.POSITIVE_INFINITY -> LongBound.PositiveInfinity
+        upper.isNaN() -> return IntegerRange.Empty
+        else -> LongBound.Finite(ceil(upper).toLong())
+    }
+
+    val result = IntegerRange(lowerBound, upperBound)
 
     return if (n < 0)
         IntegerRange.One / result
@@ -427,60 +509,30 @@ fun root(value: IntegerRange, degree: IntegerRange): IntegerRange {
     val minDegree = degree.min.finiteValue
     val maxDegree = degree.max.finiteValue
 
-    if (minDegree <= 0L && maxDegree >= 0L)
-        return value.rootRangeExcludingZero(minDegree, maxDegree)
-
-    /*
-     * Exact enumeration for small degree ranges.
-     */
-    val count = maxDegree - minDegree + 1
-
-    if (count <= 32) {
-        var result = IntegerRange.Empty
-
-        for (degree in minDegree..maxDegree) {
-            val current = root(value, degree)
-
-            result = if (result.isEmpty())
-                current
-            else
-                result join current
-        }
-        return result
-    }
-
-    /*
-     * Large finite ranges:
-     * use the extremal degrees.
-     */
-    val low = root(value, minDegree)
-    val high = root(value, maxDegree)
-
-    return low join high
+    // Degree zero is undefined; the remaining degrees still contribute.
+    var result = IntegerRange.Empty
+    if (minDegree < 0L)
+        result = result join rootOverDegrees(value, minDegree, minOf(maxDegree, -1L))
+    if (maxDegree > 0L)
+        result = result join rootOverDegrees(value, maxOf(minDegree, 1L), maxDegree)
+    return result
 }
 
 /**
- * Handles root degree ranges containing zero.
+ * Hull of the roots of [value] over all degrees in [lo]..[hi], none of which is zero.
  *
- * Degree zero is undefined, but other degrees may still produce results.
+ * Small ranges are enumerated. For large ranges the result only depends on the
+ * parity of the degree and is monotone in it per parity class, so the four
+ * extremal degrees suffice.
  */
-private fun IntegerRange.rootRangeExcludingZero(
-    minDegree: Long,
-    maxDegree: Long
-): IntegerRange {
+private fun rootOverDegrees(value: IntegerRange, lo: Long, hi: Long): IntegerRange {
+    val candidates: Collection<Long> =
+        if (hi - lo < 32L) (lo..hi).toList()
+        else listOf(lo, lo + 1, hi - 1, hi)
+
     var result = IntegerRange.Empty
-
-    for (degree in minDegree..maxDegree) {
-        if (degree == 0L)
-            continue
-
-        val current = root(this, degree)
-
-        result = if (result.isEmpty())
-            current
-        else
-            result join current
-    }
+    for (d in candidates)
+        result = result join root(value, d)
     return result
 }
 
@@ -497,9 +549,33 @@ private fun IntegerRange.rootRangeExcludingZero(
  *
  * @return enclosing integer range of all exponential values
  */
-fun exp(x: IntegerRange): IntegerRange =
-    if (x.isEmpty()) IntegerRange.Empty
-    else IntegerRange(LongMath.exp(x.min), LongMath.exp(x.max))
+fun exp(x: IntegerRange): IntegerRange {
+    if (x.isEmpty()) return IntegerRange.Empty
+
+    val lower = when (val min = x.min) {
+        LongBound.NegativeInfinity -> LongBound.Finite(0L)
+        LongBound.PositiveInfinity -> LongBound.PositiveInfinity
+        is LongBound.Finite -> {
+            val d = kotlin.math.exp(min.value.toDouble())
+            if (d.isInfinite() || d > Long.MAX_VALUE) LongBound.PositiveInfinity
+            else if (d <= 0.0) LongBound.Finite(0L)
+            else LongBound.Finite(floor(d).toLong())
+        }
+    }
+
+    val upper = when (val max = x.max) {
+        LongBound.NegativeInfinity -> LongBound.Finite(0L)
+        LongBound.PositiveInfinity -> LongBound.PositiveInfinity
+        is LongBound.Finite -> {
+            val d = kotlin.math.exp(max.value.toDouble())
+            if (d.isInfinite() || d > Long.MAX_VALUE) LongBound.PositiveInfinity
+            else if (d <= 0.0) LongBound.Finite(0L)
+            else LongBound.Finite(ceil(d).toLong())
+        }
+    }
+
+    return IntegerRange(lower, upper)
+}
 
 
 /**
@@ -508,17 +584,44 @@ fun exp(x: IntegerRange): IntegerRange =
  * @return enclosing range of logarithmic values
  */
 fun ln(x: IntegerRange): IntegerRange {
-    if (x.max <= LongBound.Finite(0)) return IntegerRange.Empty
-    val lower = when {
-            x.min <= LongBound.Finite(0) -> LongBound.NegativeInfinity
-            else -> LongMath.ln(x.min)!!
+    if (x.isEmpty() || x.max <= LongBound.Finite(0L)) return IntegerRange.Empty
+
+    val lower = when (val min = x.min) {
+        LongBound.NegativeInfinity -> LongBound.Finite(0L)
+        LongBound.PositiveInfinity -> LongBound.PositiveInfinity
+        is LongBound.Finite -> {
+            if (min.value <= 1L) LongBound.Finite(0L)
+            else {
+                val d = ln(min.value.toDouble())
+                LongBound.Finite(floor(d).toLong())
+            }
         }
-    val upper = LongMath.ln(x.max) ?: return IntegerRange.Empty
+    }
+
+    val upper = when (val max = x.max) {
+        LongBound.NegativeInfinity -> return IntegerRange.Empty
+        LongBound.PositiveInfinity -> LongBound.PositiveInfinity
+        is LongBound.Finite -> {
+            if (max.value <= 0L) return IntegerRange.Empty
+            val d = ln(max.value.toDouble())
+            LongBound.Finite(ceil(d).toLong())
+        }
+    }
+
     return IntegerRange(lower, upper)
 }
 
-fun log(x: IntegerRange, base: IntegerRange): IntegerRange =
-    ln(x) / ln(base)
+fun log(x: IntegerRange, base: IntegerRange): IntegerRange {
+    if (x.isEmpty() || base.isEmpty() || base.max <= LongBound.Finite(1L))
+        return IntegerRange.Empty
+
+    val bMin = maxOf(2L, (base.min as? LongBound.Finite)?.value ?: 2L)
+    if (base.isScalar()) return log(x, bMin)
+
+    val high = log(x, bMin)
+    val low = (base.max as? LongBound.Finite)?.let { log(x, it.value) } ?: IntegerRange.Zero
+    return low join high
+}
 
 fun log(x: Long, base: Long): Long {
     require(x > 0)
@@ -536,22 +639,61 @@ fun log(x: Long, base: Long): Long {
 
 fun log(x: IntegerRange, base: Long): IntegerRange {
     require(base > 1)
-    if (x.isEmpty()) return IntegerRange.Empty
+    if (x.isEmpty() || x.max <= LongBound.Finite(0L)) return IntegerRange.Empty
     if (x.isOne()) return IntegerRange.Zero
-    val min = max(x.min, LongBound.Finite(1) )
-    if (min.isInfinite) return IntegerRange(LongBound.PositiveInfinity, LongBound.PositiveInfinity)
-    return IntegerRange(log(min.finiteValue, base), log(x.max.finiteValue, base))
+
+    val lower = when (val min = x.min) {
+        LongBound.NegativeInfinity -> LongBound.Finite(0L)
+        LongBound.PositiveInfinity -> LongBound.PositiveInfinity
+        is LongBound.Finite -> {
+            if (min.value <= 1L) LongBound.Finite(0L)
+            else LongBound.Finite(log(min.value, base))
+        }
+    }
+
+    val upper = when (val max = x.max) {
+        LongBound.NegativeInfinity -> return IntegerRange.Empty
+        LongBound.PositiveInfinity -> LongBound.PositiveInfinity
+        is LongBound.Finite -> {
+            if (max.value <= 0L) return IntegerRange.Empty
+            val floor = log(max.value, base)
+            var p = 1L
+            for (i in 0 until floor) {
+                p *= base
+            }
+            val ceil = if (p == max.value) floor else floor + 1L
+            LongBound.Finite(ceil)
+        }
+    }
+
+    return IntegerRange(lower, upper)
 }
 
 fun log2(x: IntegerRange): IntegerRange {
-    if (x.isEmpty()) return IntegerRange.Empty
+    if (x.isEmpty() || x.max <= LongBound.Finite(0L)) return IntegerRange.Empty
     if (x.isOne()) return IntegerRange.Zero
-    val min = max(x.min, LongBound.Finite(1))
-    if (min.isInfinite) return IntegerRange(LongBound.PositiveInfinity, LongBound.PositiveInfinity)
-    return IntegerRange(
-        log2(min.finiteValue),
-        log2(x.max.finiteValue)
-    )
+
+    val lower = when (val min = x.min) {
+        LongBound.NegativeInfinity -> LongBound.Finite(0L)
+        LongBound.PositiveInfinity -> LongBound.PositiveInfinity
+        is LongBound.Finite -> {
+            if (min.value <= 1L) LongBound.Finite(0L)
+            else LongBound.Finite(log2(min.value))
+        }
+    }
+
+    val upper = when (val max = x.max) {
+        LongBound.NegativeInfinity -> return IntegerRange.Empty
+        LongBound.PositiveInfinity -> LongBound.PositiveInfinity
+        is LongBound.Finite -> {
+            if (max.value <= 0L) return IntegerRange.Empty
+            val floor = log2(max.value)
+            val ceil = if (max.value and (max.value - 1L) == 0L) floor else floor + 1L
+            LongBound.Finite(ceil)
+        }
+    }
+
+    return IntegerRange(lower, upper)
 }
 
 private fun log2(x: Long): Long {
@@ -559,22 +701,9 @@ private fun log2(x: Long): Long {
     return 63L - x.countLeadingZeroBits()
 }
 
-fun log10(x: IntegerRange): IntegerRange =
-    IntegerRange(
-        log10(x.min.finiteValue),
-        log10(x.max.finiteValue)
-    )
+fun log10(x: IntegerRange): IntegerRange = log(x, 10L)
 
-private fun log10(x: Long): Long {
-    require(x > 0)
-    var n = x
-    var result = 0L
-    while (n >= 10) {
-        n /= 10
-        result++
-    }
-    return result
-}
+private fun log10(x: Long): Long = log(x, 10L)
 
 
 /** Returns the additive inverse. */
@@ -614,16 +743,19 @@ fun pow(base: IntegerRange, exp: IntegerRange): IntegerRange {
     if (base.isEmpty() || exp.isEmpty()) return IntegerRange.Empty
     if (!exp.isFinite()) return IntegerRange.All
 
+    val lo = exp.min.finiteValue
+    val hi = exp.max.finiteValue
+
+    // Small ranges are enumerated. For large ranges the bounds of b^e are monotone in e
+    // within each parity class (and |b^e| is constant for |b| <= 1), so the extremal
+    // exponents plus the small ones that change the regime are sufficient.
+    val exponents: Collection<Long> =
+        if (hi - lo < 64L) (lo..hi).toList()
+        else listOf(lo, lo + 1, hi - 1, hi, -2L, -1L, 0L, 1L, 2L).filter { it in lo..hi }
+
     var result = IntegerRange.Empty
-    var e = exp.min.finiteValue
-    val last = exp.max.finiteValue
-
-    while (true) {
+    for (e in exponents)
         result = result join pow(base, e)
-        if (e == last) break
-        e++
-    }
-
     return result
 }
 
@@ -632,11 +764,32 @@ fun pow(base: IntegerRange, exp: IntegerRange): IntegerRange {
  *
  * @throws IllegalArgumentException if [x] contains negative values.
  */
-fun pow2(x: IntegerRange): IntegerRange = when {
-    x.isEmpty() -> IntegerRange.Empty
-    x.max > 62L -> IntegerRange.All
-    else -> IntegerRange(
-        1L shl kotlin.math.max(x.min.finiteValue.toInt(), 0),
-        1L shl x.max.finiteValue.toInt()
-    )
+fun pow2(x: IntegerRange): IntegerRange {
+    if (x.isEmpty()) return IntegerRange.Empty
+
+    val lower = when (val min = x.min) {
+        LongBound.NegativeInfinity -> LongBound.Finite(0L)
+        LongBound.PositiveInfinity -> LongBound.PositiveInfinity
+        is LongBound.Finite -> {
+            when {
+                min.value < 0L -> LongBound.Finite(0L)
+                min.value > 62L -> LongBound.PositiveInfinity
+                else -> LongBound.Finite(1L shl min.value.toInt())
+            }
+        }
+    }
+
+    val upper = when (val max = x.max) {
+        LongBound.NegativeInfinity -> LongBound.Finite(0L)
+        LongBound.PositiveInfinity -> LongBound.PositiveInfinity
+        is LongBound.Finite -> {
+            when {
+                max.value < 0L -> LongBound.Finite(1L)
+                max.value > 62L -> LongBound.PositiveInfinity
+                else -> LongBound.Finite(1L shl max.value.toInt())
+            }
+        }
+    }
+
+    return IntegerRange(lower, upper)
 }

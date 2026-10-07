@@ -1,12 +1,15 @@
 package values.integer
 
 import io.github.tukcps.aadd.util.Assertions.assertEquals
-import io.github.tukcps.aadd.values.integer.LongBound
-import io.github.tukcps.aadd.values.integer.LongBound.NegativeInfinity.eq
-import io.github.tukcps.aadd.values.integer.LongMath
-import io.github.tukcps.aadd.values.integer.LongMath.isNegative
-import io.github.tukcps.aadd.values.integer.LongMath.isPositive
+import io.github.tukcps.aadd.values.bounds.LongBound
+import io.github.tukcps.aadd.values.bounds.LongBound.NegativeInfinity.eq
+import io.github.tukcps.aadd.values.bounds.LongMath
+import io.github.tukcps.aadd.values.bounds.LongMath.isNegative
+import io.github.tukcps.aadd.values.bounds.LongMath.isPositive
 import kotlin.test.*
+import io.github.tukcps.aadd.values.bounds.*
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class LongBoundMathTest {
 
@@ -177,5 +180,22 @@ class LongBoundMathTest {
         // overflow
         assertFailsWith<NumberFormatException> { LongBound.parse("9999999999999999999") }
         assertFailsWith<NumberFormatException> { LongBound.parse(Long.MIN_VALUE.toString().removePrefix("-")) }
+    }
+
+    @Test
+    fun longPowIsExact() {
+        assertEquals(LongBound.Finite(4052555153018976267L), LongMath.pow(LongBound.Finite(3), 39))
+        assertEquals(LongBound.Finite(-8L), LongMath.pow(LongBound.Finite(-2), 3))
+        assertEquals(LongBound.NegativeInfinity, LongMath.pow(LongBound.Finite(-3), 41))
+        assertEquals(LongBound.PositiveInfinity, LongMath.pow(LongBound.Finite(-3), 42))
+        assertEquals(LongBound.Finite(-1L), LongMath.pow(LongBound.Finite(-1), 1_000_001))
+    }
+
+    @Test
+    fun longSqrtIsExactFloor() {
+        val n = 3037000499L
+        assertEquals(LongBound.Finite(n), LongMath.sqrt(LongBound.Finite(n * n)))
+        assertEquals(LongBound.Finite(n - 1), LongMath.sqrt(LongBound.Finite(n * n - 1)))
+        assertEquals(LongBound.Finite(n), LongMath.sqrt(LongBound.Finite(Long.MAX_VALUE)))
     }
 }

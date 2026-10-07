@@ -29,17 +29,19 @@ import io.github.tukcps.aadd.Real
 import io.github.tukcps.aadd.dd.AADD
 import io.github.tukcps.aadd.util.Assertions.assertEquals
 import io.github.tukcps.aadd.util.Assertions.assertSafeInclusion
-import io.github.tukcps.aadd.values.integer.IntegerRange
-import io.github.tukcps.aadd.values.real.DoubleBound
-import io.github.tukcps.aadd.values.real.aa.AffineForm
-import io.github.tukcps.aadd.values.real.aa.AffineForm.Companion.create
+import io.github.tukcps.aadd.values.AffineForm
+import io.github.tukcps.aadd.values.AffineForm.Companion.create
+import io.github.tukcps.aadd.values.IntegerRange
+import io.github.tukcps.aadd.values.bounds.DoubleBound
 import io.github.tukcps.aadd.values.real.ia.RealRange
 import testutil.ddTest
 import kotlin.math.exp
 import kotlin.math.ln
+import kotlin.test.*
+import io.github.tukcps.aadd.dd.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -710,5 +712,37 @@ class AADDTests {
             END()
             assertSafeInclusion(1.0..1.0, rangeC)
         }
+    }
+
+    @Test
+    fun doubleOnLeftComparisons() = ddTest {
+        val r = real(3.0)
+        with(r) {
+            assertEquals(1, (1.0 lessThan r).numTrue())
+            assertEquals(0, (5.0 lessThan r).numTrue())
+            assertEquals(1, (1.0 lessThanOrEquals r).numTrue())
+            assertEquals(0, (5.0 lessThanOrEquals r).numTrue())
+            assertEquals(1, (5.0 greaterThan r).numTrue())
+            assertEquals(0, (1.0 greaterThan r).numTrue())
+            assertEquals(1, (5.0 greaterThanOrEquals r).numTrue())
+            assertEquals(0, (1.0 greaterThanOrEquals r).numTrue())
+        }
+    }
+
+    @Test
+    fun containsBoundChecksArgument() = ddTest {
+        val r = real(1.0..2.0)
+        assertTrue(r.containsBound(DoubleBound.Finite(1.5)))
+        assertFalse(r.containsBound(DoubleBound.Finite(5.0)))
+    }
+
+    @Test
+    fun joinIgnoresEmptyOperand() = ddTest {
+        val r = real(1.0)
+        val e = r.empty as AADD
+        assertEquals(1.0, (r join e).min.finiteValue)
+        assertEquals(1.0, (e join r).min.finiteValue)
+        val rr: DD<AffineForm> = r
+        assertEquals(1.0, (rr join e).asAadd().min.finiteValue)
     }
 }

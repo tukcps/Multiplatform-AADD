@@ -6,6 +6,8 @@ import io.github.tukcps.aadd.DDBuilder.RealMath.sqr
 import io.github.tukcps.aadd.util.Assertions.assertSafeInclusion
 import testutil.ddTest
 import kotlin.test.Test
+import io.github.tukcps.aadd.dd.*
+import kotlin.test.assertEquals
 
 class AADDMathTests {
 
@@ -29,5 +31,14 @@ class AADDMathTests {
         val y = real(1.0 .. 4.0)
         val sqy = sqr(y)
         assertSafeInclusion(1.0 .. 16.0, sqy, 1e-8)
+    }
+
+    @Test
+    fun toIntRangeRoundsOutwards() = ddTest {
+        realMath {
+            val i = real(-1.5..2.5).toIntRange()
+            assertEquals(-2L, i.min.finiteValue)
+            assertEquals(3L, i.max.finiteValue)
+        }
     }
 }

@@ -2,18 +2,20 @@ package values.real.aa
 
 import io.github.tukcps.aadd.DDBuilder
 import io.github.tukcps.aadd.util.Assertions.assertSafeInclusion
-import io.github.tukcps.aadd.values.real.DoubleBound
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
-import io.github.tukcps.aadd.values.real.aa.*
-import io.github.tukcps.aadd.values.real.aa.AffineForm.Companion.create
+import io.github.tukcps.aadd.values.AffineForm
+import io.github.tukcps.aadd.values.AffineForm.Companion.create
+import io.github.tukcps.aadd.values.bounds.DoubleBound
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
+import io.github.tukcps.aadd.values.bounds.toDoubleBound
+import io.github.tukcps.aadd.values.real.aa.minus
+import io.github.tukcps.aadd.values.real.aa.plus
+import io.github.tukcps.aadd.values.real.aa.pow
+import io.github.tukcps.aadd.values.real.aa.times
 import io.github.tukcps.aadd.values.real.ia.RealRange
 import io.github.tukcps.aadd.values.real.ia.exp
 import io.github.tukcps.aadd.values.real.ia.ln
 import io.github.tukcps.aadd.values.real.ia.sqrt
-import io.github.tukcps.aadd.values.real.toDoubleBound
-import kotlin.math.exp
-import kotlin.math.ln
-import kotlin.math.sqrt
+import kotlin.math.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

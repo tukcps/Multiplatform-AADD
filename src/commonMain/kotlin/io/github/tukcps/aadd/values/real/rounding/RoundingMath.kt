@@ -1,6 +1,6 @@
 package io.github.tukcps.aadd.values.real.rounding
 
-import io.github.tukcps.aadd.values.real.DoubleBound
+import io.github.tukcps.aadd.values.bounds.DoubleBound
 
 /**
  * Provides directed IEEE-754 floating-point operations.

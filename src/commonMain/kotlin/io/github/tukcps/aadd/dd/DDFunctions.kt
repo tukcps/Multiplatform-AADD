@@ -5,6 +5,7 @@ import io.github.tukcps.aadd.DDBuilder.BoolMath.and
 import io.github.tukcps.aadd.DDBuilder.BoolMath.or
 import io.github.tukcps.aadd.DDBuilder.IntMath.div
 import io.github.tukcps.aadd.DDBuilder.IntMath.exp
+import io.github.tukcps.aadd.DDBuilder.IntMath.inverseSqr
 import io.github.tukcps.aadd.DDBuilder.IntMath.ln
 import io.github.tukcps.aadd.DDBuilder.IntMath.log
 import io.github.tukcps.aadd.DDBuilder.IntMath.log2
@@ -18,6 +19,7 @@ import io.github.tukcps.aadd.DDBuilder.IntMath.sqrt
 import io.github.tukcps.aadd.DDBuilder.IntMath.times
 import io.github.tukcps.aadd.DDBuilder.RealMath.div
 import io.github.tukcps.aadd.DDBuilder.RealMath.exp
+import io.github.tukcps.aadd.DDBuilder.RealMath.inverseSqr
 import io.github.tukcps.aadd.DDBuilder.RealMath.ln
 import io.github.tukcps.aadd.DDBuilder.RealMath.log
 import io.github.tukcps.aadd.DDBuilder.RealMath.log2
@@ -30,9 +32,9 @@ import io.github.tukcps.aadd.DDBuilder.RealMath.sqr
 import io.github.tukcps.aadd.DDBuilder.RealMath.sqrt
 import io.github.tukcps.aadd.DDBuilder.RealMath.times
 import io.github.tukcps.aadd.DDException
-import io.github.tukcps.aadd.values.integer.LongBound
-import io.github.tukcps.aadd.values.real.DoubleBound
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
+import io.github.tukcps.aadd.util.Tolerance
+import io.github.tukcps.aadd.values.bounds.DoubleBound
+import io.github.tukcps.aadd.values.bounds.LongBound
 import kotlin.math.max
 
 operator fun DD<*>.plus(other: DD<*>): DD<*> = when (this) {
@@ -93,10 +95,22 @@ infix fun DD<*>.lessThan(other: DD<*>): BDD {
     else throw DDException("Comparison of incompatible types.")
 }
 
+fun DD<*>.lessThan(other : DD<*>, t : Tolerance?): BDD = when {
+    this is AADD && other is AADD -> this.lessThan(other, t)
+    this is IDD  && other is IDD  -> this lessThan other
+    else -> throw DDException("Comparison of incompatible types.")
+}
+
 infix fun DD<*>.lessThanOrEquals(other: DD<*>): BDD {
     if (this is AADD && other is AADD) return this lessThanOrEquals other
     if (this is IDD  && other is IDD ) return this lessThanOrEquals other
     else throw DDException("Comparison of incompatible types.")
+}
+
+fun DD<*>.lessThanOrEquals (other : DD<*>, t : Tolerance?): BDD = when {
+    this is AADD && other is AADD -> this.lessThanOrEquals (other, t)
+    this is IDD  && other is IDD  -> this lessThanOrEquals  other
+    else -> throw DDException("Comparison of incompatible types.")
 }
 
 infix fun DD<*>.greaterThan(other: DD<*>): BDD {
@@ -105,10 +119,22 @@ infix fun DD<*>.greaterThan(other: DD<*>): BDD {
     else throw DDException("Comparison of incompatible types.")
 }
 
+fun DD<*>.greaterThan(other : DD<*>, t : Tolerance?): BDD = when {
+    this is AADD && other is AADD -> this.greaterThan(other, t)
+    this is IDD  && other is IDD  -> this greaterThan other
+    else -> throw DDException("Comparison of incompatible types.")
+}
+
 infix fun DD<*>.greaterThanOrEquals(other: DD<*>): BDD {
     if (this is AADD && other is AADD) return this greaterThanOrEquals other
     if (this is IDD && other is IDD ) return this greaterThanOrEquals other
     else throw DDException("Comparison of incompatible types.")
+}
+
+fun DD<*>.greaterThanOrEquals(other : DD<*>, t : Tolerance?): BDD = when {
+    this is AADD && other is AADD -> this.greaterThanOrEquals (other, t)
+    this is IDD  && other is IDD  -> this greaterThanOrEquals  other
+    else -> throw DDException("Comparison of incompatible types.")
 }
 
 operator fun DD<*>.unaryMinus(): DD<*> = when(this) {
@@ -118,9 +144,6 @@ operator fun DD<*>.unaryMinus(): DD<*> = when(this) {
 }
 
 fun DD<*>.ite(t: DD<*>, e: DD<*>): DD<*> = when(this) {
-    builder.Bool.Empty if (t::class == e::class) -> t.empty
-    builder.Bool.One if (t::class == e::class) -> t.one
-    builder.Bool.Zero if (t::class == e::class) -> e.zero
     else -> when (t) {
         is AADD if e is AADD -> (this as BDD).ite(t, e)
         is BDD if e is BDD   -> (this as BDD).ite(t, e)
@@ -142,11 +165,7 @@ infix fun DD<*>.intersect(other: DD<*>): DD<*> =
         is StrDD -> this intersect other as StrDD
     }
 
-operator fun DD<*>.contains(x : Long) = when(this) {
-    is AADD -> min <= DoubleBound.Finite(x.toDouble()) && max >= DoubleBound.Finite(x.toDouble())
-    is IDD ->  min<= x && max >= x
-    else -> false
-}
+operator fun DD<*>.contains(x : Long) = contains(LongBound.Finite(x))
 
 operator fun DD<*>.contains(x : LongBound) = when(this) {
     is AADD -> min <= x && max >= x
@@ -154,15 +173,11 @@ operator fun DD<*>.contains(x : LongBound) = when(this) {
     else -> false
 }
 
-operator fun DD<*>.contains(x : Double) = when(this) {
-    is AADD -> min.toDouble() <= x && max.toDouble() >= x
-    is IDD ->  min.toDouble() <= x && max.toDouble() >= x
-    else -> false
-}
+operator fun DD<*>.contains(x : Double) = contains(DoubleBound.Finite(x))
 
 operator fun DD<*>.contains(x : DoubleBound) = when(this) {
     is AADD -> min <= x && max >= x
-    is IDD ->  min.toDoubleBound() <= x && max.toDoubleBound() >= x
+    is IDD ->  min <= x && max >= x
     else -> false
 }
 
@@ -223,6 +238,12 @@ fun sqr(value: DD<*>): DD<*> = when (value) {
     is AADD -> sqr(value)
     is IDD -> sqr(value)
     else ->  throw DDException("sqr of incompatible types.")
+}
+
+fun inverseSqr(value: DD<*>): DD<*> = when (value) {
+    is AADD -> inverseSqr(value)
+    is IDD -> inverseSqr(value)
+    else ->  throw DDException("inverseSqr of incompatible types.")
 }
 
 fun sqrt(value: DD<*>): DD<*> = when (value) {

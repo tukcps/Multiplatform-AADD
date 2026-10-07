@@ -2,8 +2,13 @@ package dd
 
 import io.github.tukcps.aadd.DDBuilder
 import io.github.tukcps.aadd.DDBuilder.RealMath.div
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
 import kotlin.test.*
+import io.github.tukcps.aadd.DDInternalError
+import io.github.tukcps.aadd.dd.*
+import testutil.ddTest
+import kotlin.test.Test
+import kotlin.test.assertFailsWith
 
 class ConditionsTest {
 
@@ -77,5 +82,12 @@ class ConditionsTest {
             assertEquals(4.0, evalDown.getRange().min.toDouble(), 0.000001)
             assertEquals(8.0, evalDown.getRange().max.toDouble(), 0.000001)
         }
+    }
+
+    @Test
+    fun newVariableRejectsConstraintName() = ddTest {
+        val af = (real(1.0..2.0) as AADD.Leaf).value
+        conditions.newConstraint(af, "c")
+        assertFailsWith<DDInternalError> { conditions.newVariable("c", this) }
     }
 }

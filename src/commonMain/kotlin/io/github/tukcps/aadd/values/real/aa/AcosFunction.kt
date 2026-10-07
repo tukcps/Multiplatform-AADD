@@ -1,16 +1,13 @@
 package io.github.tukcps.aadd.values.real.aa
 
-import io.github.tukcps.aadd.values.real.DoubleBound
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
-import io.github.tukcps.aadd.values.real.aa.AffineForm.Companion.math
+import io.github.tukcps.aadd.values.AffineForm
+import io.github.tukcps.aadd.values.AffineForm.Companion.math
+import io.github.tukcps.aadd.values.bounds.DoubleBound
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
 import io.github.tukcps.aadd.values.real.ia.RealRange
 import io.github.tukcps.aadd.values.real.ia.acos
 import io.github.tukcps.aadd.values.real.rounding.Rounding
-import kotlin.math.PI
-import kotlin.math.sqrt
-import kotlin.math.pow
-import kotlin.math.abs
-import kotlin.math.max
+import kotlin.math.*
 
 /**
  * Arc cosine function.
@@ -26,8 +23,8 @@ internal object AcosFunction : UnaryFunction {
         else MinimaxApproximation
 
     override fun curvature(x: RealRange) = when {
-        x.max <= DoubleBound.Finite(0.0) -> Curvature.CONCAVE
-        x.min >= DoubleBound.Finite(0.0) -> Curvature.CONVEX
+        x.max <= DoubleBound.Finite(0.0) -> Curvature.CONVEX
+        x.min >= DoubleBound.Finite(0.0) -> Curvature.CONCAVE
         else -> Curvature.MIXED
     }
 

@@ -1,8 +1,8 @@
 package io.github.tukcps.aadd.util
 
-import io.github.tukcps.aadd.values.integer.LongBound
-import io.github.tukcps.aadd.values.real.DoubleBound
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
+import io.github.tukcps.aadd.values.bounds.DoubleBound
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
+import io.github.tukcps.aadd.values.bounds.LongBound
 import kotlin.jvm.JvmName
 
 /**

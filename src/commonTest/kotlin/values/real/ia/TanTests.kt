@@ -4,7 +4,7 @@ import io.github.tukcps.aadd.util.Assertions.assertSafeInclusion
 import io.github.tukcps.aadd.values.real.ia.RealRange
 import io.github.tukcps.aadd.values.real.ia.tan
 import testutil.ddTest
-import kotlin.math.*
+import kotlin.math.PI
 import kotlin.test.Test
 import kotlin.test.assertTrue
 

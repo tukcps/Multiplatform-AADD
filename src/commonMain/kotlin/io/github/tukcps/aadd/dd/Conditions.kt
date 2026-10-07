@@ -1,11 +1,8 @@
 package io.github.tukcps.aadd
 
-import io.github.tukcps.aadd.dd.AADD
-import io.github.tukcps.aadd.dd.BDD
-import io.github.tukcps.aadd.dd.DD
-import io.github.tukcps.aadd.dd.IDD
-import io.github.tukcps.aadd.values.integer.IntegerRange
-import io.github.tukcps.aadd.values.real.aa.AffineForm
+import io.github.tukcps.aadd.dd.*
+import io.github.tukcps.aadd.values.AffineForm
+import io.github.tukcps.aadd.values.IntegerRange
 
 
 /**
@@ -57,10 +54,12 @@ class Conditions(
      * @return index of the new condition.
      */
     fun newVariable(name: String = "", builder: DDBuilder, fromExpr: String = "noSourceExpression", isDecVar: Boolean = false): Int {
-        if (indexes[name] != null)
-            return indexes[name]!!
-        if (x[indexes[name]] is AADD)
-            throw DDInternalError("Index belongs to constraint, not variable")
+        val existing = indexes[name]
+        if (existing != null) {
+            if (x[existing] is AADD)
+                throw DDInternalError("Index belongs to constraint, not variable")
+            return existing
+        }
         ++topIndex
         indexes[if (name == "") "var$topIndex" else name] = topIndex
         val tmpName = if (name == "") "var$topIndex" else name

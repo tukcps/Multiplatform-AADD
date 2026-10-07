@@ -3,7 +3,7 @@
 package examples
 
 import io.github.tukcps.aadd.DDBuilder
-import io.github.tukcps.aadd.values.real.aa.AffineForm
+import io.github.tukcps.aadd.values.AffineForm
 import io.github.tukcps.aadd.values.real.aa.minus
 import io.github.tukcps.aadd.values.real.aa.plus
 import io.github.tukcps.aadd.values.real.aa.times

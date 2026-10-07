@@ -2,10 +2,8 @@ package io.github.tukcps.aadd.pwl
 
 import io.github.tukcps.aadd.DDBuilder
 import io.github.tukcps.aadd.dd.AADD
-import io.github.tukcps.aadd.values.real.DoubleBound
-import io.github.tukcps.aadd.values.real.aa.AffineForm
-import io.github.tukcps.aadd.values.real.div
-import io.github.tukcps.aadd.values.real.minus
+import io.github.tukcps.aadd.values.AffineForm
+import io.github.tukcps.aadd.values.bounds.*
 
 /**
  * This is an implementation of the Rectified linear unit function. It works as follows: If the interval that is below

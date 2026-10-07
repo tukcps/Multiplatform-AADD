@@ -3,7 +3,6 @@ package io.github.tukcps.aadd.values
 import io.github.tukcps.aadd.CDDVariableError
 import io.github.tukcps.aadd.DDBuilder
 import io.github.tukcps.aadd.values.bool.XBool
-import io.github.tukcps.aadd.values.real.aa.AffineForm
 
 /**
  * A class that represents the Cartesian product of a set of AADDs and BDDs for a single path through the set.

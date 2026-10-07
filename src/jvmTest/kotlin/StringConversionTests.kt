@@ -1,7 +1,7 @@
 package org.sysmd.math.jvm
 
 import io.github.tukcps.aadd.util.internal.*
-import io.github.tukcps.aadd.values.real.DoubleBound
+import io.github.tukcps.aadd.values.bounds.DoubleBound
 import io.github.tukcps.aadd.values.real.rounding.Rounding
 import org.sysmd.math.StringConversionTests.Companion.assertBitEqual
 import org.sysmd.math.StringConversionTests.Companion.assertExact

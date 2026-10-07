@@ -1,6 +1,8 @@
-package io.github.tukcps.aadd.values.real
+package io.github.tukcps.aadd.values.bounds
 
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
+import io.github.tukcps.aadd.values.bounds.toDoubleBound
+import io.github.tukcps.aadd.values.real.ia.RealRange
 import kotlin.jvm.JvmName
 
 /**
@@ -29,3 +31,12 @@ operator fun DoubleBound?.rem(other: Double): DoubleBound? = (this.toDouble() % 
 @JvmName("nullableUnaryMinus")
 operator fun DoubleBound.unaryMinus(): DoubleBound = DoubleBoundMath.negate(this)
 operator fun DoubleBound?.unaryMinus() : DoubleBound? = this?.unaryMinus()
+
+operator fun DoubleBound.rangeTo(max : Double) = RealRange(
+    this,
+    max.toDoubleBound() ?: throw IllegalArgumentException("NaN not allowed as range bound")
+)
+operator fun Double.rangeTo(max : DoubleBound) : RealRange = RealRange(
+    this.toDoubleBound() ?: throw IllegalArgumentException("NaN not allowed as range bound"),
+    max
+)

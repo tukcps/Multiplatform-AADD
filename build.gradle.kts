@@ -1,5 +1,5 @@
 group = "io.github.tukcps"
-version = "0.9.10"
+version = "0.9.13"
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -135,6 +135,18 @@ publishing {
                         developer {
                             id.set("herzog")
                             name.set("Moritz Herzog")
+                            organization.set("University of Kaiserslautern-Landau")
+                            organizationUrl.set("https://github.com/tukcps/")
+                        }
+                        developer {
+                            id.set("schuler")
+                            name.set("Moritz Schuler")
+                            organization.set("University of Kaiserslautern-Landau")
+                            organizationUrl.set("https://github.com/tukcps/")
+                        }
+                        developer {
+                            id.set("post")
+                            name.set("Sebastian Post")
                             organization.set("University of Kaiserslautern-Landau")
                             organizationUrl.set("https://github.com/tukcps/")
                         }

@@ -1,16 +1,19 @@
 package values.real.aa
 
 import io.github.tukcps.aadd.util.Assertions
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
-import io.github.tukcps.aadd.values.real.aa.AffineForm
+import io.github.tukcps.aadd.values.AffineForm
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
+import io.github.tukcps.aadd.values.bounds.minus
 import io.github.tukcps.aadd.values.real.aa.minus
 import io.github.tukcps.aadd.values.real.aa.sin
 import io.github.tukcps.aadd.values.real.ia.RealRange
-import io.github.tukcps.aadd.values.real.minus
 import testutil.ddTest
-import kotlin.math.*
+import kotlin.math.PI
+import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import io.github.tukcps.aadd.values.real.aa.*
+import kotlin.test.assertEquals
 
 class SinFunctionTests {
     @Test
@@ -95,4 +98,9 @@ class SinFunctionTests {
         assertTrue(z.radius < 0.01)
     }
 
+    @Test
+    fun curvatureSigns() {
+        assertEquals(Curvature.CONVEX, SinFunction.curvature(RealRange(3.5, 6.0)))   // sin <= 0
+        assertEquals(Curvature.CONCAVE, SinFunction.curvature(RealRange(0.5, 2.5)))  // sin >= 0
+    }
 }

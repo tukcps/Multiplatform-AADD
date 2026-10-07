@@ -1,15 +1,13 @@
 package io.github.tukcps.aadd.values.real.aa
 
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
-import io.github.tukcps.aadd.values.real.aa.AffineForm.Companion.math
+import io.github.tukcps.aadd.values.AffineForm
+import io.github.tukcps.aadd.values.AffineForm.Companion.math
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
 import io.github.tukcps.aadd.values.real.ia.RealRange
 import io.github.tukcps.aadd.values.real.ia.atan
 import io.github.tukcps.aadd.values.real.rounding.FMA
 import io.github.tukcps.aadd.values.real.rounding.Rounding
-import kotlin.math.PI
-import kotlin.math.max
-import kotlin.math.abs
-import kotlin.math.sqrt
+import kotlin.math.*
 
 /**
  * Arc tangent function.
@@ -46,7 +44,7 @@ internal object AtanFunction : UnaryFunction {
 
     private fun secondDerivative(x: Double): Double {
         val t = FMA.compute(x, x, 1.0)
-        return abs(math.div(-2.0 * x, t * t, Rounding.UP))
+        return math.div(abs(2.0 * x), math.mul(t, t, Rounding.DOWN), Rounding.UP)
     }
 
     override fun secondDerivativeBound(x: RealRange): Double = when {

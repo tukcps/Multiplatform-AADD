@@ -2,24 +2,22 @@ package io.github.tukcps.aadd.values.real.aa
 
 import io.github.tukcps.aadd.DDBuilder.RealMath.times
 import io.github.tukcps.aadd.dd.AADD
-import io.github.tukcps.aadd.values.integer.IntegerRange
-import io.github.tukcps.aadd.values.integer.LongBound
-import io.github.tukcps.aadd.values.real.DoubleBound
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.abs
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.max
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.min
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.negate
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
-import io.github.tukcps.aadd.values.real.aa.AffineForm.Companion.create
-import io.github.tukcps.aadd.values.real.aa.AffineForm.Companion.math
-import io.github.tukcps.aadd.values.real.aa.AffineForm.Companion.range
-import io.github.tukcps.aadd.values.real.aa.AffineForm.Companion.scalar
+import io.github.tukcps.aadd.values.AffineForm
+import io.github.tukcps.aadd.values.AffineForm.Companion.create
+import io.github.tukcps.aadd.values.AffineForm.Companion.math
+import io.github.tukcps.aadd.values.AffineForm.Companion.range
+import io.github.tukcps.aadd.values.AffineForm.Companion.scalar
+import io.github.tukcps.aadd.values.IntegerRange
+import io.github.tukcps.aadd.values.bounds.*
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.abs
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.max
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.min
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.negate
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
 import io.github.tukcps.aadd.values.real.ia.RealRange
 import io.github.tukcps.aadd.values.real.ia.multiply
 import io.github.tukcps.aadd.values.real.rounding.IEEE754RoundingMath.midpoint
 import io.github.tukcps.aadd.values.real.rounding.Rounding
-import io.github.tukcps.aadd.values.real.times
-import io.github.tukcps.aadd.values.real.toDoubleBound
 import kotlin.math.*
 
 //
@@ -31,17 +29,30 @@ import kotlin.math.*
  * Taking the widest subinterval if 0.0 is contained and restraining the min max values
  */
 fun abs(value: AffineForm): AffineForm {
-    // in that cause the interval can only be reduced and the longest overlapping of correlation be used
-    if(value.contains(0.0)){
-        val highValue= max(value.max, negate(value.min))
-        val negated = negate(value)
-        return if (value.central < 0.0)
-            create(value.builder, 0.0.toDoubleBound()!!, highValue, negated.central, 0.0, negated.xi)
-        else
-            create(value.builder, 0.0.toDoubleBound()!!, highValue, value.central, 0.0, value.xi)
-    } else {
-        return if (value.min.toDouble() > 0.0) value
-        else negate(value)
+    if (value.isEmpty()) return value.builder.AF.Empty
+    return when {
+        value.min >= DoubleBound.Finite(0.0) -> value
+        value.max <= DoubleBound.Finite(0.0) -> negate(value)
+        else -> {
+            val high = max(value.max, negate(value.min))
+            // |x| = s·x + d with s = sign(central) and d = 0 where s·x >= 0, d = -2·s·x otherwise.
+            // Hence 0 <= d <= 2·(radius - |central|): keep the correlation with x and
+            // cover d by shifting the center and adding noise.
+            val s = if (value.central < 0.0) -1.0 else 1.0
+            val extra = math.sub(value.radius, kotlin.math.abs(value.central), Rounding.UP)
+            val xi = HashMap<Long, Double>(value.xi.size)
+            for ((id, coeff) in value.xi) xi[id] = s * coeff
+            when {
+                value.central.isNaN() || !extra.isFinite() ->
+                    range(value.builder, DoubleBound.Finite(0.0), high)
+                extra <= 0.0 ->
+                    create(value.builder, DoubleBound.Finite(0.0), high, s * value.central, 0.0, xi)
+                else -> {
+                    val central = s * value.central + extra
+                    create(value.builder, DoubleBound.Finite(0.0), high, central, extra + 4.0 * central.ulp + extra.ulp, xi)
+                }
+            }
+        }
     }
 }
 
@@ -106,37 +117,31 @@ fun multiply(a: AffineForm, b: AffineForm): AffineForm {
 fun divide(numerator: AffineForm, denominator: AffineForm): AADD =
     numerator.builder.leaf(numerator) * invSplit(denominator)
 
-fun divide(numerator: AffineForm, denominator: Double): AffineForm =
-    numerator * (1/denominator)
+fun divide(numerator: AffineForm, denominator: Double): AffineForm = when {
+    numerator.isEmpty() || denominator.isNaN() || denominator == 0.0 -> numerator.builder.AF.Empty
+    else -> scaleByInexact(numerator, 1 / denominator)
+}
 
 /**
  * ceiling function for AFs
  */
 fun ceil(value: AffineForm) : AffineForm {
-    when {
-        value.isEmpty()   -> return value.builder.AF.Empty
-        !value.isFinite() -> return range(value.builder, value.min, value.max)
-    }
-    val newMin = ceil(value.min.finiteValue)
-    val newMax = ceil(value.max.finiteValue)
-    return range(value.builder,
-        newMin.toDoubleBound()?: DoubleBound.NegativeInfinity,
-        newMax.toDoubleBound()?: DoubleBound.PositiveInfinity)
+    if (value.isEmpty()) return value.builder.AF.Empty
+    return range(value.builder, mapFinite(value.min, { ceil(it) }), mapFinite(value.max, { ceil(it) }))
 }
 
+/** Applies [f] to a finite bound; infinite bounds are kept. */
+private fun mapFinite(b: DoubleBound, f: (Double) -> Double): DoubleBound =
+    if (b is DoubleBound.Finite) f(b.value).toDoubleBound() ?: b else b
+
 /**
- * Inverse operation of inv.
+ * Inverse operation of ceil: ceil(x) in [lo, hi] implies lo - 1 < x <= floor(hi).
  */
 fun invCeil(value: AffineForm) : AffineForm {
-    when {
-        value.isEmpty()   -> return value.builder.AF.Empty
-        !value.isFinite() -> return range(value.builder, value.min, value.max)
-    }
-    val newMin = math.sub(value.min.finiteValue, 1.0, Rounding.DOWN)
-    val newMax = floor(value.max.finiteValue) // , 1.0, Rounding.UP)
-    return range(value.builder,
-        min(newMin, newMax).toDoubleBound()?: DoubleBound.NegativeInfinity,
-        max(newMin, newMax).toDoubleBound()?: DoubleBound.PositiveInfinity)
+    if (value.isEmpty()) return value.builder.AF.Empty
+    val lo = value.min.let { if (it is DoubleBound.Finite) math.sub(it.value, 1.0, Rounding.DOWN).toDoubleBound() ?: it else it }
+    val hi = mapFinite(value.max, { floor(it) })
+    return range(value.builder, lo, hi)
 }
 
 /**
@@ -150,14 +155,12 @@ fun ceilAsLong(value: AffineForm) : LongBound =
  * floor function for AFs
  */
 fun floor(value: AffineForm) : AffineForm {
-    when {
-        value.isEmpty()     -> return value.builder.AF.Empty
-        (!value.isFinite()) -> return range(value.builder, value.min, value.max)
-    }
-    val lb = floor(value.min.finiteValue).toDoubleBound()?: DoubleBound.NegativeInfinity
-    val ub = floor(value.max.finiteValue).toDoubleBound()?: DoubleBound.PositiveInfinity
+    if (value.isEmpty()) return value.builder.AF.Empty
+    val lb = mapFinite(value.min, { floor(it) })
+    val ub = mapFinite(value.max, { floor(it) })
+    if (!lb.isFinite || !ub.isFinite) return range(value.builder, lb, ub)
     val (c, err) = midpoint(lb, ub)
-    val r = (abs(lb.finiteValue - ub.finiteValue) * 0.5) + err
+    val r = math.add(math.div(math.sub(ub.finiteValue, lb.finiteValue, Rounding.UP), 2.0, Rounding.UP), abs(err), Rounding.UP)
     val xi: HashMap<Long, Double> = HashMap() // not being used
     return create(value.builder, lb, ub, c, r, xi)
 }
@@ -166,12 +169,15 @@ fun floor(value: AffineForm) : AffineForm {
  * Inverse operation to `floor`.
  */
 fun invFloor(value: AffineForm) : AffineForm {
+    if (value.isEmpty()) return value.builder.AF.Empty
     val lb = value.min
-    val ub = math.add(value.max, DoubleBound.Finite(1.0), Rounding.UP)
-    val c = midpoint(lb, ub!!).value
-    val r = (abs(math.sub(ub, lb, Rounding.UP)) ?: (DoubleBound.PositiveInfinity * 0.5))
+    val ub = math.add(value.max, DoubleBound.Finite(1.0), Rounding.UP) ?: return value.builder.AF.Empty
+    if (!lb.isFinite || !ub.isFinite) return range(value.builder, lb, ub)
+    val (c, err) = midpoint(lb, ub)
+    // radius is half of the width
+    val r = math.add(math.div(math.sub(ub.finiteValue, lb.finiteValue, Rounding.UP), 2.0, Rounding.UP), abs(err), Rounding.UP)
     val xi: HashMap<Long, Double> = HashMap() // not being used
-    return create(value.builder, lb, ub, c, r!!.finiteValue, xi)
+    return create(value.builder, lb, ub, c, r, xi)
 }
 
 /**
@@ -182,14 +188,21 @@ fun floorAsLong(value: AffineForm) : Long = floor(value.min.finiteValue).toLong(
 /**
  * floor function for AFs
  */
-fun floorToIntRange(value: AffineForm) : IntegerRange =
-    IntegerRange(LongBound.Finite(floor(value.min.finiteValue).toLong()))
+fun floorToIntRange(value: AffineForm) : IntegerRange {
+    if (value.isEmpty()) return IntegerRange(1L, 0L)
+    fun bound(b: DoubleBound): LongBound = when (b) {
+        DoubleBound.NegativeInfinity -> LongBound.NegativeInfinity
+        DoubleBound.PositiveInfinity -> LongBound.PositiveInfinity
+        is DoubleBound.Finite -> LongBound.Finite(floor(b.value).toLong())
+    }
+    return IntegerRange(bound(value.min), bound(value.max))
+}
 
 /**
  * 2^x function for AffineForms
  */
-fun power2(value: AffineForm): AffineForm = exp(value * ln(2.0))
-fun log2(value: AffineForm): AffineForm = ln(value) * (1/ln(2.0))
+fun power2(value: AffineForm): AffineForm = exp(scaleByInexact(value, ln(2.0)))
+fun log2(value: AffineForm): AffineForm = scaleByInexact(ln(value), 1 / ln(2.0))
 fun log(value: AffineForm, base: AffineForm): AADD = divide(ln(value), ln(base))
 
 /**

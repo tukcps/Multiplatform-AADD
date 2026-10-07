@@ -6,24 +6,19 @@ import io.github.tukcps.aadd.DDBuilder.BoolMath.and
 import io.github.tukcps.aadd.DDBuilder.BoolMath.not
 import io.github.tukcps.aadd.dd.*
 import io.github.tukcps.aadd.dd.DD.Status
-import io.github.tukcps.aadd.dd.Str
-import io.github.tukcps.aadd.values.NumberRange
-import io.github.tukcps.aadd.values.ScalarValue
+import io.github.tukcps.aadd.util.internal.Ord.*
+import io.github.tukcps.aadd.util.internal.cmp
+import io.github.tukcps.aadd.values.*
 import io.github.tukcps.aadd.values.bool.XBool
-import io.github.tukcps.aadd.values.integer.IntegerRange
-import io.github.tukcps.aadd.values.integer.LongBound
-import io.github.tukcps.aadd.values.real.DoubleBound
-import io.github.tukcps.aadd.values.real.aa.AffineForm
+import io.github.tukcps.aadd.values.bounds.*
 import io.github.tukcps.aadd.values.real.aa.NoiseVariables
 import io.github.tukcps.aadd.values.real.ia.RealRange
-import io.github.tukcps.aadd.values.real.toDoubleBound
 import kotlinx.serialization.json.Json
 import kotlin.jvm.JvmName
 
 typealias Real = AADD
 typealias Integer = IDD
 typealias Bool = BDD
-typealias Str = StrDD
 
 /**
  * ### DDBuilder
@@ -84,10 +79,10 @@ class DDBuilder(
 
     /**
      * Creates an integer scalar with given value that may also be infinite.
-     * @param scalar the value of the integer constant
+     * @param value the value of the integer constant
      */
-    fun integer(scalar: LongBound): Integer =
-        leaf(IntegerRange(scalar))
+    fun integer(value: LongBound): Integer =
+        leaf(IntegerRange(value))
 
     /**
      * Crates an integer range that may have infinite bounds.
@@ -118,6 +113,9 @@ class DDBuilder(
      */
     fun real(value: Double): Real =
         leaf(RealRange(value, value))
+
+    fun real(value : DoubleBound): Real
+        = leaf(RealRange(value, value))
 
     /**
      * Creates a real variable bounded by a range
@@ -169,7 +167,8 @@ class DDBuilder(
      * Creates a boolean variable with a given id.
      * @param id String that identifies the underlying variable in the decision diagrams
      */
-    fun boolean(id: String): BDD = internal(conditions.newVariable(id, this), Bool.True, Bool.False)
+    fun boolean(id: String): BDD =
+        internal(conditions.newVariable(id, this), Bool.True, Bool.False).mustBeBDD
 
     /**
      * Creates a boolean constant with a given value of true or false
@@ -205,75 +204,109 @@ class DDBuilder(
         value.isEmpty()     -> Reals.Empty
         else                -> AADD.Leaf(this, value.clone(), status)
     }
-
-    /** Creates a new AADD.Leaf with an affine form as value.  */
-    internal fun leaf(value: AffineForm): AADD.Leaf = when {
-        value.isEmpty() -> Reals.Empty
-        value.isReals() -> Reals.All
-        else -> AADD.Leaf(this, value)
-    }
-
-    internal fun leaf(value: NumberRange<DoubleBound>): AADD.Leaf =
-        leaf(AffineForm.range(this, value))
-
-    internal fun leaf(value: NumberRange<LongBound>, status: Status = Status.NotSolved): IDD.Leaf = when {
-        status == Status.Infeasible -> Integers.Infeasible
-        value.isEmpty()             -> Integers.Empty
-        else                        -> IDD.Leaf(this, IntegerRange(value), status)
-    }
-
-    internal fun leaf(value: String): StrDD.Leaf =
-        StrDD.Leaf(this, Str(value))
-
     /**
      * Generic creation of internal node.
+     *
+     * @throws IllegalArgumentException If [index] is not the smallest index of the resulting DD
+     * @throws ClassCastException if [ValueType] is [ScalarValue] and DDs of inequal types are given.
      */
     @Suppress("UNCHECKED_CAST")
-    internal fun <DDType: DD<ValueType>, ValueType: ScalarValue> internal(index: Int, T: DDType, F: DDType): DDType =
-        if (T is DD.Leaf<*> && F is DD.Leaf<*> && T.value == F.value)
-            if (T is BDD) T else leaf(T.value as ValueType)
-        else when (T) {
-            is AADD -> AADD.Internal(this, index, T, F as AADD) as DDType
-            is BDD -> BDD.Internal(this, index, T, F as BDD) as DDType
-            is IDD -> IDD.Internal(this, index, T, F as IDD) as DDType
-            is StrDD -> StrDD.Internal(this, index, T, F as StrDD) as DDType
-        }
+    internal fun <ValueType: ScalarValue> internal(index: Int, T: DD<ValueType>, F: DD<ValueType>): DD<ValueType> = when(T) {
+        else if(index >= T.index || index >= F.index) -> throw IllegalArgumentException("Condition indices must be ordered!")
+        // compact DDs with equal leaves; AADDs have a threshold option
+        is AADD.Leaf if F is AADD.Leaf && T.value.isSimilar(F.value, this.settings.ddJoinLeavesThreshold)
+            -> leaf(T.value.join(F.value))
+        // compact DDs with equal leaves; BDDs preserve the leaf entirely, other DDs get new leaves
+        is DD.Leaf<*> if F is DD.Leaf<*> && T.value == F.value -> (T as? BDD.Leaf) ?: leaf(T.value)
+        is AADD -> AADD.Internal(this, index, T, F as AADD)
+        is BDD -> BDD.Internal(this, index, T, F as BDD)
+        is IDD -> IDD.Internal(this, index, T, F as IDD)
+        is StrDD -> StrDD.Internal(this, index, T, F as StrDD)
+    } as DD<ValueType>
+
+    internal fun internal(index : Int, T : AADD, F : AADD) : AADD = internal<AffineForm>(index, T, F).mustBeAADD
+    internal fun internal(index : Int, T : IDD, F : IDD) : IDD = internal<IntegerRange>(index, T, F).mustBeIDD
+    internal fun internal(index : Int, T : BDD, F : BDD) : BDD = internal<XBoolImpl>(index, T, F).mustBeBDD
+    internal fun internal(index : Int, T : StrDD, F : StrDD) : StrDD = internal<Str>(index, T, F).mustBeStrDD
 
     /**
      * Generic creation of leaf node.
      */
     @Suppress("UNCHECKED_CAST")
-    internal fun <DDType: DD<ScalarValue>, ValueType: Any> leaf(value: ValueType): DDType = when (value) {
-        is AffineForm   -> leaf(value as AffineForm) as DDType
-        is IntegerRange -> leaf(value as IntegerRange) as DDType
-        is String       -> leaf(value as String) as DDType
-        is Long         -> integer(IntegerRange(value)) as DDType
-        is Double       -> leaf(RealRange(value, value)) as DDType
-        is DD.Leaf<*>   -> value as DDType
-        else -> TODO()
-    }
+    internal fun <ValueType: ScalarValue> leaf(value: ValueType): DD.Leaf<ValueType> = when(value) {
+        is XBoolImpl -> BDD.Leaf(this, value)
+        is IntegerRange -> when {
+            value.isEmpty() -> Integers.Empty
+            value.isAll() -> Integers.All
+            else -> IDD.Leaf(this, value)
+        }
+        is AffineForm -> when {
+            value.isEmpty() -> Reals.Empty
+            value.isReals() -> Reals.All
+            else -> AADD.Leaf(this, value as AffineForm)
+        }
+        is Str -> StrDD.Leaf(this, value)
+    } as DD.Leaf<ValueType>
 
-    /** Creates a new AADD internal node with index 'index' and child nodes T and F. */
-    internal fun internal(index: Int, T: AADD, F: AADD): AADD =
-        if (T is AADD.Leaf && F is AADD.Leaf && T.value.isSimilar(F.value, this.settings.ddJoinLeavesThreshold))
-            leaf(T.value.join(F.value))
-        else {
-            AADD.Internal(this, index, T, F)
+    // this overload is needed to resolve ambiguity arising from unclean definition of ScalarValue
+    internal fun leaf(value : IntegerRange) = leaf<IntegerRange>(value).mustBeIDD
+    internal fun leaf(value : ClosedRange<LongBound>) = leaf(IntegerRange(value.start, value.endInclusive))
+    internal fun leaf(value : Long) = leaf(IntegerRange(value))
+
+    // this overload is needed to resolve ambiguity arising from unclean definition of ScalarValue
+    internal fun leaf(value : AffineForm) = leaf<AffineForm>(value).mustBeAADD
+    @JvmName("leafDoubleRange")
+    internal fun leaf(value : ClosedRange<Double>) = leaf(AffineForm.range(this, value))
+    @JvmName("leafDoubleBoundRange")
+    internal fun leaf(value : ClosedRange<DoubleBound>) = leaf(AffineForm.range(this, value))
+    internal fun leaf(value : Double) = leaf(AffineForm.scalar(this, value))
+
+    internal fun leaf(value : String) = leaf(Str(value)).mustBeStrDD
+
+    /**
+     * Variant for [internal] that is safe to use for unordered indices
+     * More specialized version of [BDD.ite] for generic DD types.
+     */
+    internal fun<T : ScalarValue> ite(index : Int, T : DD<T>, F : DD<T>) : DD<T>
+    {
+        require(index < DD.LEAF_INDEX) { "Invalid index" }
+
+        /** the case in which [index] is < both DDs' indices; inserting a new head node is legal */
+        fun newNode() = internal(index, T, F)
+        /** The case in which T is the internal node with smaller index */
+        fun splitLeft(T : DD.Internal<T>) = when(index cmp T.index) {
+            LT -> newNode()
+            EQ -> internal(index, T.T, F)
+            GT -> internal(T.index, ite(index, T.T, F), ite(index, T.F, F))
+        }
+        /** The case in which F is the internal node with smaller index */
+        fun splitRight(F : DD.Internal<T>) = when(index cmp F.index) {
+            LT -> newNode()
+            EQ -> internal(index, T, F.F)
+            GT -> internal(F.index, ite(index, T, F.T), ite(index, T, F.F))
+        }
+        /** The case in which both nodes are internal with equal indices */
+        fun splitBoth(T : DD.Internal<T>, F : DD.Internal<T>) = when(index cmp T.index) {
+            LT -> newNode()
+            EQ -> internal(index, T.T, F.F)
+            GT -> internal(T.index, ite(index, T.T, F.T), ite(index, T.F, F.F))
         }
 
-    /** Creates a new IDD internal node with index 'index' and child nodes T and F. */
-    internal fun internal(index: Int, T: IDD, F: IDD) : IDD =
-        if (T is IDD.Leaf && F is IDD.Leaf && T.value==F.value)
-            leaf(T.value.join(F.value))
-        else
-            IDD.Internal(this, index, T, F)
-
-    /*
-    internal fun internal(index: Int, T: StrDD, F: StrDD): StrDD =
-        if (T is StrDD.Leaf && F is StrDD.Leaf && T.value == F.value)
-            StrDD.Leaf(this, T.value)
-        else
-            StrDD.Internal(this, index, T, F) */
+        return when(T) {
+            is DD.Leaf -> when(F) {
+                is DD.Leaf -> newNode()
+                is DD.Internal -> splitRight(F)
+            }
+            is DD.Internal -> when(F) {
+                is DD.Leaf -> splitLeft(T)
+                is DD.Internal -> when(T.index cmp F.index) {
+                    LT -> splitLeft(T)
+                    EQ -> splitBoth(T, F)
+                    GT -> splitRight(F)
+                }
+            }
+        }
+    }
 
     /** Use this to get a leaf node of a given Boolean value whose path can be infeasible  */
     internal fun constant(value: Boolean, status: Status): BDD =
@@ -288,21 +321,16 @@ class DDBuilder(
 
     /** Returns one of the values of the extended Booleans */
     fun constant(value: XBool): BDD =
-        when (value) {
-            XBool.Empty -> Bool.Empty
-            XBool.True -> Bool.True
-            XBool.False -> Bool.False
-            XBool.All -> Bool.All
-            else -> throw Exception("Inconsistent value in BDD")
+        when (value.value) {
+            XBoolImpl.Empty -> Bool.Empty
+            XBoolImpl.True -> Bool.True
+            XBoolImpl.False -> Bool.False
+            XBoolImpl.All -> Bool.All
         }
 
     fun variable(varname: String, fromExpr: String ="noSourceExpression", isDecVar: Boolean=false): BDD =
-        internal(conditions.newVariable(varname, this, fromExpr, isDecVar), Bool.True, Bool.False)
+        internal(conditions.newVariable(varname, this, fromExpr, isDecVar), Bool.True, Bool.False).mustBeBDD
 
-    /** Creates an internal node with a given index that must refer to an existing condition. */
-    internal fun internal(index: Int, T: BDD, F: BDD): BDD =
-        if (T === F)  T
-        else  BDD.Internal(this, index, T, F)
 
     private var pathConds: ArrayDeque<BDD> = ArrayDeque()
 
@@ -355,18 +383,29 @@ class DDBuilder(
         return indizes
     }
 
+    sealed interface Namespace<out L : DD.Leaf<*>>
+    {
+        val All : L
+        val Empty : L
+        val Infeasible : L
+        val Zero : L
+        val One : L
+    }
+
     /** BDD Constants: True */
     val Bool = BDDNamespace()
     @Deprecated("Replaced by Bool", replaceWith = ReplaceWith("Bool"))
     val Boolean: BDDNamespace get() = Bool
-    inner class BDDNamespace {
-        val Infeasible = BDD.Leaf(this@DDBuilder, XBool.Empty, Status.Infeasible)
-        val Empty = BDD.Leaf(this@DDBuilder, XBool.Empty, Status.Feasible)
-        val Zero = BDD.Leaf(this@DDBuilder, false)
+
+    inner class BDDNamespace : Namespace<BDD.Leaf> {
+        override val Infeasible = BDD.Leaf(this@DDBuilder, XBool.Empty, Status.Infeasible)
+        override val Empty = BDD.Leaf(this@DDBuilder, XBool.Empty, Status.Feasible)
+        override val All = BDD.Leaf(this@DDBuilder, XBool.All, Status.NotSolved)
+
+        override val Zero = BDD.Leaf(this@DDBuilder, false)
         val False: BDD.Leaf get() = Zero
-        val One = BDD.Leaf(this@DDBuilder, true)
+        override val One = BDD.Leaf(this@DDBuilder, true)
         val True: BDD.Leaf get() = One
-        val All = BDD.Leaf(this@DDBuilder, XBool.All, Status.NotSolved)
         @Deprecated("Replace with All", ReplaceWith("All"))
         val Bool: BDD.Leaf get() = All
     }
@@ -388,12 +427,13 @@ class DDBuilder(
 
     /** Constants for the Reals */
     val Reals = AADDNamespace()
-    inner class AADDNamespace {
-        val Infeasible = AADD.Leaf(this@DDBuilder, AF.Empty, Status.Infeasible)
-        val Empty = AADD.Leaf(this@DDBuilder, AF.Empty, Status.NotSolved)
-        val Zero  = AADD.Leaf(this@DDBuilder, AF.Zero)
-        val One   = AADD.Leaf(this@DDBuilder, AF.One)
-        val All   = AADD.Leaf(this@DDBuilder, AF.All, Status.NotSolved)
+
+    inner class AADDNamespace : Namespace<AADD.Leaf> {
+        override val Infeasible = AADD.Leaf(this@DDBuilder, AF.Empty, Status.Infeasible)
+        override val Empty = AADD.Leaf(this@DDBuilder, AF.Empty, Status.NotSolved)
+        override val All   = AADD.Leaf(this@DDBuilder, AF.All, Status.NotSolved)
+        override val Zero  = AADD.Leaf(this@DDBuilder, AF.Zero)
+        override val One   = AADD.Leaf(this@DDBuilder, AF.One)
         @Deprecated("Replace with All", ReplaceWith("All"))
         val Reals: AADD.Leaf  get() = All
     }
@@ -405,12 +445,13 @@ class DDBuilder(
     val Integers = IDDNamespace()
     @Deprecated("Replaced by Integers.Empty", replaceWith = ReplaceWith("Integers.Empty"))
     val EmptyIntegerRange get() = Integers.Empty
-    inner class IDDNamespace {
-        val Infeasible = IDD.Leaf(this@DDBuilder, IntegerRange.Empty, Status.Infeasible)
-        val Empty = IDD.Leaf(this@DDBuilder, IntegerRange.Empty, Status.NotSolved)
-        val All = IDD.Leaf(this@DDBuilder, IntegerRange())
-        val Zero = IDD.Leaf(this@DDBuilder, IntegerRange(LongBound.Finite(0)))
-        val One = IDD.Leaf(this@DDBuilder, IntegerRange(LongBound.Finite(1)))
+    inner class IDDNamespace : Namespace<IDD.Leaf> {
+        override val Infeasible = IDD.Leaf(this@DDBuilder, IntegerRange.Empty, Status.Infeasible)
+        override val Empty = IDD.Leaf(this@DDBuilder, IntegerRange.Empty, Status.NotSolved)
+        override val All = IDD.Leaf(this@DDBuilder, IntegerRange())
+        override val Zero = IDD.Leaf(this@DDBuilder, IntegerRange(LongBound.Finite(0)))
+        override val One = IDD.Leaf(this@DDBuilder, IntegerRange(LongBound.Finite(1)))
+
         @Deprecated("Replace with All", ReplaceWith("All"))
         val Integers: IDD.Leaf  get() = All
     }
@@ -421,11 +462,31 @@ class DDBuilder(
 
     /** StrDD Constants -- just a try */
     val Strings = StrDDNamespace()
-    inner class StrDDNamespace {
-        val Infeasible = StrDD.Leaf(this@DDBuilder, Str(""), Status.Infeasible)
-        val Empty = StrDD.Leaf(this@DDBuilder, Str(""), Status.NotSolved)
-        val All = StrDD.Leaf(this@DDBuilder, Str("*"))
+    inner class StrDDNamespace : Namespace<StrDD.Leaf> {
+        override val Infeasible = StrDD.Leaf(this@DDBuilder, Str(""), Status.Infeasible)
+        override val Empty = StrDD.Leaf(this@DDBuilder, Str(""), Status.NotSolved)
+        override val All = StrDD.Leaf(this@DDBuilder, Str("*"))
+        override val Zero = Empty
+        override val One = Empty
     }
+
+
+    /** @return The smallest range leaf containing both [l] and [r] */
+    @Suppress("UNCHECKED_CAST")
+    fun<T : ScalarValue> join(l : DD.Leaf<T>, r : DD.Leaf<T>) : DD.Leaf<T> = when {
+            l.isInfeasible() -> r
+            r.isInfeasible() -> l
+            l == l.empty -> r
+            r == r.empty -> l
+            l == r -> l
+            else -> when(l) {
+                is AADD.Leaf -> leaf(l.value.join((r as AADD.Leaf).value))
+                is BDD.Leaf -> leaf(l.value.join((r as BDD.Leaf).value))
+                is IDD.Leaf -> leaf(l.value.join((r as IDD.Leaf).value))
+                // the only valid bound of two distinct strings is the set of all strings
+                is StrDD.Leaf -> Strings.All
+            } as DD.Leaf<T>
+        }
 
     //
     // ------------------------ Other stuff --------------------------

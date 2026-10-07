@@ -1,13 +1,10 @@
 package values.real.aa
 
 import io.github.tukcps.aadd.util.Assertions
-import io.github.tukcps.aadd.values.real.DoubleBound
-import io.github.tukcps.aadd.values.real.aa.AffineForm
-import io.github.tukcps.aadd.values.real.aa.AtanFunction
-import io.github.tukcps.aadd.values.real.aa.atan
-import io.github.tukcps.aadd.values.real.aa.linearize
 import io.github.tukcps.aadd.util.Assertions.assertEquals
-import io.github.tukcps.aadd.values.real.aa.tan
+import io.github.tukcps.aadd.values.AffineForm
+import io.github.tukcps.aadd.values.bounds.DoubleBound
+import io.github.tukcps.aadd.values.real.aa.*
 import testutil.ddTest
 import kotlin.math.PI
 import kotlin.test.Test

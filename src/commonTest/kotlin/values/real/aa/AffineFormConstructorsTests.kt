@@ -1,12 +1,15 @@
 package values.real.aa
 
 import io.github.tukcps.aadd.DDBuilder
-import io.github.tukcps.aadd.values.real.aa.AffineForm
-import io.github.tukcps.aadd.values.real.DoubleBound
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
+import io.github.tukcps.aadd.values.AffineForm
+import io.github.tukcps.aadd.values.bounds.DoubleBound
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
+import testutil.ddTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import testutil.ddTest
+import io.github.tukcps.aadd.values.bounds.DoubleBound.Finite
+import io.github.tukcps.aadd.values.real.aa.*
+import kotlin.test.*
 
 class AffineFormConstructorsTests {
 
@@ -46,5 +49,14 @@ class AffineFormConstructorsTests {
         val empty = AF.Empty
         assertEquals(DoubleBound.PositiveInfinity ..DoubleBound.NegativeInfinity, empty.min .. empty.max)
         assertEquals(Double.NaN, empty.central)
+    }
+
+    private val bugBuilder = DDBuilder()
+    private fun afRange(lo: Double, hi: Double) = AffineForm.range(bugBuilder, lo..hi)
+
+    @Test fun createDoesNotMutateItsArgument() {
+        val xi = hashMapOf(7L to 1.0)
+        AffineForm.create(bugBuilder, Finite(-2.0), Finite(2.0), 0.0, 0.5, xi)
+        assertEquals(hashMapOf(7L to 1.0), xi)
     }
 }

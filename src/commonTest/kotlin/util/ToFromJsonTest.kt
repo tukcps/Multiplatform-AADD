@@ -2,7 +2,7 @@ package examples.aaddtests
 
 import io.github.tukcps.aadd.DDBuilder
 import io.github.tukcps.aadd.dao.*
-import io.github.tukcps.aadd.values.real.aa.AffineForm
+import io.github.tukcps.aadd.values.AffineForm
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

@@ -1,16 +1,22 @@
 package values.real.ia
-import io.github.tukcps.aadd.util.Assertions.assertSafeInclusion
-import io.github.tukcps.aadd.values.real.DoubleBound
-import kotlin.test.*
+
 import io.github.tukcps.aadd.util.Assertions.assertEquals
-import io.github.tukcps.aadd.values.real.ia.RealRange
-import io.github.tukcps.aadd.values.real.ia.exp
-import io.github.tukcps.aadd.values.real.ia.ln
-import io.github.tukcps.aadd.values.real.ia.minus
-import io.github.tukcps.aadd.values.real.ia.plus
-import io.github.tukcps.aadd.values.real.plus
+import io.github.tukcps.aadd.util.Assertions.assertSafeInclusion
+import io.github.tukcps.aadd.values.bounds.DoubleBound
+import io.github.tukcps.aadd.values.bounds.plus
+import io.github.tukcps.aadd.values.real.ia.*
 import kotlin.math.*
-import kotlin.ranges.rangeTo
+import kotlin.test.*
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
+import io.github.tukcps.aadd.values.real.aa.*
+import io.github.tukcps.aadd.values.real.ia.RealRange
+import io.github.tukcps.aadd.values.real.ia.sqrt as sqrtIA
+import io.github.tukcps.aadd.values.real.ia.multiply
+import io.github.tukcps.aadd.values.bounds.DoubleBound.PositiveInfinity
+import io.github.tukcps.aadd.values.real.ia.divide
+import io.github.tukcps.aadd.values.real.ia.inv
+import io.github.tukcps.aadd.values.bounds.DoubleBound.NegativeInfinity
+import io.github.tukcps.aadd.values.real.ia.log
 
 class RealRangeTests {
 
@@ -101,5 +107,64 @@ class RealRangeTests {
             RealRange(0.0, Double.MIN_VALUE),
             RealRange.parse("1e-999")
         )
+    }
+
+    private fun assertRange(lo: Double, hi: Double, r: RealRange) {
+        assertFalse(r.isEmpty(), "expected [$lo,$hi] but got empty")
+        assertEquals(lo, r.min.toDouble(), "min of $r")
+        assertEquals(hi, r.max.toDouble(), "max of $r")
+    }
+
+    /** Encloses [lo, hi] within a computed range, tolerating directed rounding. */
+    private fun assertEncloses(r: RealRange, lo: Double, hi: Double) {
+        assertFalse(r.isEmpty(), "empty: $r")
+        assertTrue(r.min.toDouble() <= lo, "min of $r must be <= $lo")
+        assertTrue(r.max.toDouble() >= hi, "max of $r must be >= $hi")
+    }
+
+    @Test fun sqrtOfNegativeZero() {
+        val r = sqrtIA(RealRange(-0.0, -0.0))
+        assertFalse(r.isEmpty())
+        assertTrue(r.min.toDouble() == 0.0 && r.max.toDouble() == 0.0, "got $r")
+    }
+
+    @Test fun multiplyByZeroAndReals() {
+        val zero = RealRange(0.0, 0.0)
+        assertRange(0.0, 0.0, multiply(zero, RealRange.Reals))
+        assertRange(0.0, 0.0, multiply(RealRange.Reals, zero))
+        assertTrue(multiply(RealRange.Reals, RealRange(1.0, 2.0)).isReals())
+        assertRange(0.0, Double.POSITIVE_INFINITY, multiply(RealRange(0.0, 1.0), RealRange(0.0, Double.POSITIVE_INFINITY)))
+        assertRange(-1.0, 0.0, multiply(RealRange(0.0, 1.0), RealRange(-1.0, -1.0)))
+    }
+
+    @Test fun divisionWithZero() {
+        val zero = RealRange(0.0, 0.0)
+        assertRange(0.0, 0.0, divide(zero, RealRange(-1.0, 1.0)))
+        assertTrue(inv(zero).isEmpty(), "1/{0} is empty")
+        assertTrue(divide(RealRange(1.0, 2.0), zero).isEmpty())
+        assertRange(Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY, inv(RealRange(-1.0, 1.0)))
+        assertEquals(1.0, inv(RealRange(0.0, 1.0)).min.toDouble())
+        assertEquals(PositiveInfinity, inv(RealRange(0.0, 1.0)).max)
+    }
+
+    @Test fun inverseOfTinyRangeDoesNotThrow() {
+        val r = inv(RealRange(1e-320, 1.0))
+        assertEquals(PositiveInfinity, r.max)
+        assertTrue(r.min.toDouble() <= 1.0)
+    }
+
+    @Test fun intersectOfDisjointRangesIsCanonicallyEmpty() {
+        assertEquals(RealRange.Empty, RealRange(1.0, 2.0).intersect(RealRange(3.0, 4.0)))
+        assertRange(2.0, 2.0, RealRange(1.0, 2.0).intersect(RealRange(2.0, 4.0)))
+    }
+
+    @Test fun lnOfRangeStartingAtZero() {
+        assertEquals(NegativeInfinity, io.github.tukcps.aadd.values.real.ia.ln(RealRange(0.0, 1.0)).min)
+    }
+
+    @Test fun logEnclosesConstant() {
+        val r = log(RealRange(100.0, 100.0), 10.0)
+        assertEncloses(r, 2.0, 2.0)
+        assertTrue(r.max.toDouble() - r.min.toDouble() < 1e-12)
     }
 }

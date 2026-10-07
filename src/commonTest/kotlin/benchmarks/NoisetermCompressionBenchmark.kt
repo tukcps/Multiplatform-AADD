@@ -1,8 +1,9 @@
 package benchmarks
 
 import io.github.tukcps.aadd.DDBuilder
+import io.github.tukcps.aadd.values.AffineForm
+import io.github.tukcps.aadd.values.bounds.minus
 import io.github.tukcps.aadd.values.real.aa.*
-import io.github.tukcps.aadd.values.real.minus
 import kotlin.math.ln
 import kotlin.test.Test
 import kotlin.test.assertTrue

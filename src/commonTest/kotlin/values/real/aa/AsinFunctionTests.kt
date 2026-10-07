@@ -1,7 +1,7 @@
 package values.real.aa
 
 import io.github.tukcps.aadd.util.Assertions.assertSafeInclusion
-import io.github.tukcps.aadd.values.real.aa.AffineForm
+import io.github.tukcps.aadd.values.AffineForm
 import io.github.tukcps.aadd.values.real.aa.AsinFunction
 import io.github.tukcps.aadd.values.real.aa.asin
 import io.github.tukcps.aadd.values.real.aa.linearize
@@ -9,6 +9,9 @@ import testutil.ddTest
 import kotlin.math.PI
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import io.github.tukcps.aadd.values.real.aa.*
+import io.github.tukcps.aadd.values.real.ia.RealRange
+import kotlin.test.assertEquals
 
 class AsinFunctionTests {
     @Test
@@ -64,5 +67,11 @@ class AsinFunctionTests {
     fun asinLinearizationNegative() = ddTest {
         val x = AffineForm.range(this, -0.8..-0.2)
         assertTrue(AsinFunction.linearize(x)!!.noise > 0.0)
+    }
+
+    @Test
+    fun curvatureSigns() {
+        assertEquals(Curvature.CONCAVE, AsinFunction.curvature(RealRange(-0.9, -0.1)))
+        assertEquals(Curvature.CONVEX, AsinFunction.curvature(RealRange(0.1, 0.9)))
     }
 }

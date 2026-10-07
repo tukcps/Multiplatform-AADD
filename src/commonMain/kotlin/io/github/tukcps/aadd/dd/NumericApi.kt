@@ -41,6 +41,7 @@ interface NumericApi<DDType: DD<ValueType>, ValueType: NumericValue, Number: Any
     fun root(value: DDType, degree: DDType): DDType
     fun root(value: DDType, degree: Number): DDType
     fun sqr(value: DDType): DDType
+    fun inverseSqr(value: DDType): DDType
     fun sqrt(value: DDType): DDType
 
     // -------- Trigonometric functions (fix: nonsense for Int) ------------

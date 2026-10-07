@@ -1,8 +1,8 @@
 package io.github.tukcps.aadd.util.internal
 
 import io.github.tukcps.aadd.util.internal.EncodedDecimal.*
-import io.github.tukcps.aadd.values.real.DoubleBound
-import io.github.tukcps.aadd.values.real.DoubleBound.*
+import io.github.tukcps.aadd.values.bounds.DoubleBound
+import io.github.tukcps.aadd.values.bounds.DoubleBound.*
 import io.github.tukcps.aadd.values.real.ia.RealRange
 import io.github.tukcps.aadd.values.real.rounding.Rounding
 import io.github.tukcps.aadd.values.real.rounding.Rounding.*
@@ -11,7 +11,7 @@ import kotlin.math.nextUp
 
 internal fun Double.setSign(sign : Boolean) = if(sign) unaryMinus() else this
 
-private val Long.isOdd get() = (this and 1L) == 1L // assume no negative
+internal val Long.isOdd get() = (this and 1L) == 1L // assume no negative
 
 /** Encodes a decimal as a binary fraction, s.t. the fraction's MSB is at bit [referenceIndex] and its LSB at bit [0]
  * @param referenceBit Reference exponent used to fix the scale of encoded bits. Must be >= the fraction's most significant bit.

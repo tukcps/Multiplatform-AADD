@@ -1,13 +1,10 @@
 package values.integer
 
-import io.github.tukcps.aadd.values.integer.LongBound
-import io.github.tukcps.aadd.values.integer.abs
-import io.github.tukcps.aadd.values.integer.unaryMinus
-import io.github.tukcps.aadd.values.integer.plus
-import io.github.tukcps.aadd.values.integer.minus
+import io.github.tukcps.aadd.values.bounds.*
+import kotlin.test.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class LongBoundOperatorsTests {
 
@@ -67,5 +64,17 @@ class LongBoundOperatorsTests {
     @Test
     fun minusFinite() {
         assertEquals(LongBound.Finite(2), LongBound.Finite(5) - LongBound.Finite(3))
+    }
+
+    @Test
+    fun mixedDoubleLongCompareIsExact() {
+        val l: Bound = LongBound.Finite(Long.MAX_VALUE)
+        val d: Bound = DoubleBound.Finite(9.223372036854775807E18) // == 2^63
+        assertTrue(l < d)
+        assertTrue(d > l)
+        assertEquals(0, LongBound.Finite(5).compareTo(DoubleBound.Finite(5.0)))
+        assertTrue(LongBound.Finite(5) < DoubleBound.Finite(5.5))
+        assertTrue(LongBound.Finite(-5) > DoubleBound.Finite(-5.5))
+        assertTrue(LongBound.Finite((1L shl 53) + 1) > DoubleBound.Finite((1L shl 53).toDouble()))
     }
 }

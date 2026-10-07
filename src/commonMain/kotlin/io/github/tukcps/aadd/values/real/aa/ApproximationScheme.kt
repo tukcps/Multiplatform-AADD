@@ -1,5 +1,6 @@
 package io.github.tukcps.aadd.values.real.aa
 
+import io.github.tukcps.aadd.values.AffineForm
 import io.github.tukcps.aadd.values.real.ia.RealRange
 
 /**
@@ -44,6 +45,8 @@ fun UnaryFunction.approximate(x: AffineForm): AffineForm {
         x.max.isInfinite -> return AffineForm.range(x.builder, range(x))
         x.min.isInfinite -> return AffineForm.range(x.builder, range(x))
         range(x).isEmpty() -> return x.builder.AF.Empty
+        // Partly outside of the domain: the derivative bounds do not apply, use the interval only.
+        x !in domain -> return AffineForm.range(x.builder, range(x))
         x.isScalar() -> return AffineForm.range(x.builder, range(RealRange(x.min, x.min)))
     }
     val range = this.range(x)

@@ -1,12 +1,13 @@
 package io.github.tukcps.aadd.values.real.aa
 
-import io.github.tukcps.aadd.values.real.DoubleBound
-import io.github.tukcps.aadd.values.real.DoubleBoundMath.toDouble
+import io.github.tukcps.aadd.values.AffineForm
+import io.github.tukcps.aadd.values.bounds.DoubleBound
+import io.github.tukcps.aadd.values.bounds.DoubleBoundMath.toDouble
 import io.github.tukcps.aadd.values.real.ia.RealRange
-import io.github.tukcps.aadd.values.real.ia.ln as lnIA
 import io.github.tukcps.aadd.values.real.rounding.IEEE754RoundingMath
 import io.github.tukcps.aadd.values.real.rounding.Rounding
 import kotlin.math.ln
+import io.github.tukcps.aadd.values.real.ia.ln as lnIA
 
 internal object LnFunction : UnaryFunction {
 
@@ -22,6 +23,8 @@ internal object LnFunction : UnaryFunction {
     override fun inverseDerivative(slope: Double, interval: RealRange, rounding: Rounding) =
         math.div(1.0, slope, rounding)
     override fun secondDerivativeBound(x: RealRange): Double {
+        // Unbounded towards the singularity at 0; ln is undefined for x < 0.
+        if (x.min.toDouble() <= 0.0) return Double.POSITIVE_INFINITY
         val min2 = math.mul(x.min.toDouble(), x.min.toDouble(), Rounding.DOWN)
         return math.div(1.0, min2, Rounding.UP)
     }
@@ -38,4 +41,4 @@ fun ln(x: AffineForm): AffineForm =
     LnFunction.approximate(x)
 
 fun log(value: AffineForm, base: Double): AffineForm =
-    affine(ln(value), 1.0 / ln(base), 0.0, 0.0)
+    scaleByInexact(ln(value), 1.0 / ln(base))

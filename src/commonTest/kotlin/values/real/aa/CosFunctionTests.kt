@@ -1,7 +1,7 @@
 package values.real.aa
 
 import io.github.tukcps.aadd.util.Assertions.assertSafeInclusion
-import io.github.tukcps.aadd.values.real.aa.AffineForm
+import io.github.tukcps.aadd.values.AffineForm
 import io.github.tukcps.aadd.values.real.aa.cos
 import testutil.ddTest
 import kotlin.math.PI
